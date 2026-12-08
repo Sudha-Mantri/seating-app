@@ -290,6 +290,20 @@ def main(save=False):
         sets |= {t for t in tags(x) if "Dance" in t}
         return ", ".join(sorted(sets))
 
+    # Bride's family (Sudha 12/8): the elders all at one table/row, the
+    # youngsters (tag "Family Dance Set 3") all at the next one.
+    fam = [x for x in guests if group(x) in ("Bride Family", "Bride Extended Family")]
+    young = [x for x in fam if "Family Dance Set 3" in tags(x)]
+    old = [x for x in fam if x not in young]
+    spot = lambda v: (str(v)[:1].isalpha(), int(re.sub(r"\D", "", str(v)) or 0))
+    for e in range(len(EVENTS)):
+        used = sorted({seat[x["ID"]][e] for x in fam if seat[x["ID"]][e] != ""}, key=spot)
+        if len(used) >= 2 and old and young:
+            for x in old:
+                seat[x["ID"]][e] = used[0]
+            for x in young:
+                seat[x["ID"]][e] = used[1]
+
     # Table moves made on the admin page (✏️ -> moves.json), applied on top of
     # the automatic seating so they survive every new export. "" = no table.
     mf = HERE / "moves.json"
