@@ -21,11 +21,8 @@ from openpyxl.styles import Font, PatternFill
 
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent / "Krishna And Yashan Wedding"   # guest exports + room tracking live here
-# Always the newest plain withjoy export, e.g. guests/downloaded_guest-list-2026-12-09.csv
-# (V#/BACKUP copies are skipped: only the exact dated name counts).
-GUESTS = max((f for f in (ROOT / "guests").glob("downloaded_guest-list-*.csv")
-              if re.fullmatch(r"downloaded_guest-list-\d{4}-\d{2}-\d{2}\.csv", f.name)),
-             key=lambda f: f.name)
+# Always guests/seating_app_guest_list_latest.csv: update.sh copies each new withjoy export there.
+GUESTS = ROOT / "guests" / "seating_app_guest_list_latest.csv"
 ROOMS = ROOT / "Room Tracking" / "room requests.xlsx"
 EVENTS = ["Welcome Dinner", "Haldi & Holi", "Sangeet", "Wedding Ceremony", "Wedding Lunch", "Reception"]
 CEREMONY = "Wedding Ceremony"
@@ -138,9 +135,11 @@ def main(save=False):
 
     def has_room_tag(x):
         return "Room" in tags(x)
+    # Seated = RSVP'd "Joyfully Accept" OR withjoy "Room" tag OR a booking in
+    # the room sheet (theirs or their party's), unless they declined (Sudha, 12/8).
     chosen = {x["ID"]: x for x in g
               if x["RSVP"] == "Joyfully Accept" or (x["RSVP"] != "Regretfully Decline" and has_room_tag(x))}
-    unmatched = []
+    unmatched, booked = [], []
     for raw, where in room_names():
         hit = None
         for f, l in candidates(raw):
@@ -150,8 +149,9 @@ def main(save=False):
             if m and len(m) == 1:
                 hit = m[0]; break
         if hit:
+            booked.append(hit)
             if hit["RSVP"] != "Regretfully Decline":
-                chosen[hit["ID"]] = hit
+                chosen[hit["ID"]] = hit           # booked in the room sheet
         elif not set(toks(raw)) & SKIP:
             unmatched.append((raw, where))
 
@@ -159,7 +159,11 @@ def main(save=False):
     for x in g:
         if x["Party (Optional)"]:
             parties.setdefault(x["Party (Optional)"], []).append(x)
-    for x in list(chosen.values()):
+
+    # A room = a table: everyone in the withjoy party of someone booked in the
+    # room sheet OR Room-tagged shares that room, so they are seated too
+    # (unless they declined). Sudha 12/8.
+    for x in booked + [x for x in g if has_room_tag(x) and x["RSVP"] != "Regretfully Decline"]:
         for y in parties.get(x["Party (Optional)"], []):
             if y["RSVP"] != "Regretfully Decline":
                 chosen[y["ID"]] = y
@@ -291,7 +295,12 @@ def main(save=False):
     mf = HERE / "moves.json"
     if mf.exists():
         moves = json.loads(mf.read_text() or "{}")
-        by_name = {re.sub(r"\s+", " ", f"{x['First Name']} {x['Last Name']}").strip(): x for x in guests}
+        # key = "First Last | Party" (or just the name if no Party): name + Party is the primary key
+        def mkey(x):
+            n = re.sub(r"\s+", " ", f"{x['First Name']} {x['Last Name']}").strip()
+            p = x["Party (Optional)"].strip()
+            return f"{n} | {p}" if p else n
+        by_name = {mkey(x): x for x in guests}
         done, gone = 0, []
         for name, evs in moves.items():
             x = by_name.get(name)

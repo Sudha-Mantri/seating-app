@@ -59,6 +59,7 @@ def main():
     ds_col = head.index("Dance Set")
     first_ev = ds_col + 1                         # event columns start after Dance Set
     tag_col = head.index("Tags")
+    party_col = head.index("Party")
     events = [h for h in head[first_ev:] if h]
 
     layout = {e: {"L": [], "R": [], "type": {}, "seats": {}} for e in events}
@@ -95,7 +96,8 @@ def main():
         if dance:
             shown = (shown + " · " if shown else "") + dance   # admin search finds dance sets
         dances = [[dance_event(d.strip(), events), d.strip()] for d in dance.split(",") if d.strip()]
-        admin.append({"n": name, "g": shown, "t": tables, "x": mine, "d": dances})
+        party = str(r[party_col] or "").strip()   # exactly as withjoy has it, incl. person-invitee-… ids
+        admin.append({"n": name, "g": shown, "p": party, "t": tables, "x": mine, "d": dances})
         keys.append(norm(first, last))
 
     # Tablemates: for each guest and event, the full names at their table,
@@ -108,8 +110,9 @@ def main():
             t = a["t"][j]
             mates = sorted(b["n"] for b in admin if t and b["t"][j] == t)
             rosters.append(lock(json.dumps(mates), k) if t else "")
-        people.setdefault(hashlib.sha256(k.encode()).hexdigest(), []).append(
-            {"g": a["g"], "t": a["t"], "m": rosters, "x": a["x"], "d": a["d"]})
+        people.setdefault(k, []).append(
+            {"g": a["g"], "p": lock(json.dumps(a["p"]), k) if a["p"] else "",   # Party, locked like the rosters
+             "t": a["t"], "m": rosters, "x": a["x"], "d": a["d"]})
 
     # data.js = events + table plans only, NO guests. Each guest is a separate
     # small file g/<code>.js; a phone downloads only the files for the names
@@ -120,8 +123,12 @@ def main():
     gdir.mkdir(exist_ok=True)
     for old in gdir.glob("*.js"):
         old.unlink()
-    for h, recs in people.items():
-        (gdir / f"{h}.js").write_text(f'SEAT_LOAD("{h}",' + json.dumps(recs, separators=(",", ":")) + ");\n")
+    # One file per person. Same name twice (two Kiran Patels): the 1st is
+    # sha256("kiran patel"), the 2nd sha256("kiran patel#2"), and so on.
+    for k, recs in people.items():
+        for n, r in enumerate(recs, 1):
+            h = hashlib.sha256((k if n == 1 else f"{k}#{n}").encode()).hexdigest()
+            (gdir / f"{h}.js").write_text(f'SEAT_LOAD("{h}",' + json.dumps([r], separators=(",", ":")) + ");\n")
     adm = {"events": events, "layout": layout, "guests": admin}
     (HERE / "admin_data.js").write_text("window.ADMIN=" + json.dumps(adm, separators=(",", ":")) + ";\n")
     # planner view: first names only, no last names, no groups
@@ -129,7 +136,7 @@ def main():
             "guests": [{"n": a["n"].split(" ")[0], "g": "", "t": a["t"], "x": a["x"], "d": a["d"]} for a in admin]}
     (HERE / "planner_data.js").write_text("window.ADMIN=" + json.dumps(plan, separators=(",", ":")) + ";\n")
     print(f"{len(moments)} moments, {sum(1 for a in admin if a['x'])} guests with a moment")
-    print(f"{len(admin)} guests, {len(events)} events -> data.js + g/ ({len(people)} guest files, public), "
+    print(f"{len(admin)} guests, {len(events)} events -> data.js + g/ ({sum(len(v) for v in people.values())} guest files, public), "
           f"planner_data.js (first names), admin_data.js (private)")
 
 

@@ -33,15 +33,19 @@
   // {"Sudha Mantri": {"Reception": "3"}}   "" = no table
   const MOVES_KEY = 'ky_moves_v2';   // v2: only moves that were really saved to moves.json
   let moves = JSON.parse(localStorage.getItem(MOVES_KEY) || '{}');
-  A.guests.forEach(g => Object.entries(moves[g.n] || {}).forEach(([ev, t]) => {
+  // primary key = name + withjoy Party (two Kiran Patels are different people)
+  A.guests.forEach(g => { g.key = g.p ? g.n + ' | ' + g.p : g.n; });
+  A.guests.forEach(g => Object.entries(moves[g.key] || {}).forEach(([ev, t]) => {
     const e = A.events.indexOf(ev); if (e >= 0) g.t[e] = t;
   }));
   const mates = (e, t) => A.guests.filter(g => t && String(g.t[e]) === String(t)).map(g => g.n).sort();
+  // withjoy Party shown (and searchable) for staff, e.g. two "Kiran Patel"s
+  A.guests.forEach(g => { if (g.p) g.g = (g.g ? g.g + ' · ' : '') + 'Party: ' + g.p; });
   const people = {};
   A.guests.forEach(g => {
     const k = norm(g.n);
     const m = A.events.map((_, e) => g.t[e] ? lock(JSON.stringify(mates(e, g.t[e])), k) : '');
-    const r = { n: g.n, g: g.g, t: g.t, m, x: g.x || [], d: g.d || [] };
+    const r = { n: g.n, key: g.key, g: g.g, p: g.p || '', t: g.t, m, x: g.x || [], d: g.d || [] };
     (people[sha256(k)] = people[sha256(k)] || []).push(r);
     const first = norm(g.n.split(' ')[0]);                       // also findable by first name alone
     if (first !== k) (people[sha256(first)] = people[sha256(first)] || []).push({ ...r, k });
@@ -53,11 +57,11 @@
   window.STAFF_TAGS = n => tags[n] || '';
   window.STAFF_COUNTS = e => { const c = {}; A.guests.forEach(g => { const t = g.t[e]; if (t) c[t] = (c[t] || 0) + 1; }); return c; };
   const isRowEv = e => Object.values(A.layout[A.events[e]].type || {}).some(x => String(x).toLowerCase() === 'row');
-  window.STAFF_NOTABLE = e => isRowEv(e) ? [] : A.guests.filter(g => !g.t[e]).map(g => g.n);
+  window.STAFF_NOTABLE = e => isRowEv(e) ? [] : A.guests.filter(g => !g.t[e]).map(g => g.key);
 
   // ✏️ -> dropdown: "— No table" + every table / row with its count; full ones greyed out
-  window.STAFF_PICKER = (name, e) => {
-    const g = A.guests.find(x => x.n === name), L = A.layout[A.events[e]], c = STAFF_COUNTS(e), cur = String(g.t[e] || '');
+  window.STAFF_PICKER = (key, e) => {
+    const g = A.guests.find(x => x.key === key), L = A.layout[A.events[e]], c = STAFF_COUNTS(e), cur = String(g.t[e] || '');
     const spots = [...(isRowEv(e) ? [] : ['1']), ...L.L, ...L.R].map(String).sort(spotSort);
     const cap = t => t === '1' ? 2 : (L.seats || {})[t] || 10;
     const sel = document.createElement('select');
@@ -72,7 +76,7 @@
     // silently once the folder is connected (📁 button, one time only)
     sel.onchange = () => {
       g.t[e] = sel.value;
-      (moves[name] = moves[name] || {})[A.events[e]] = sel.value;
+      (moves[key] = moves[key] || {})[A.events[e]] = sel.value;
       localStorage.setItem(MOVES_KEY, JSON.stringify(moves));
       if (sel.value) state.tab = sel.value;
       save(); render(); saveMovesFile(false);
@@ -116,7 +120,7 @@
   // tap a name in "No table: ..." -> add them to the list, ready for ✏️
   document.addEventListener('click', ev => {
     const a = ev.target.closest('[data-add]'); if (!a) return;
-    const g = A.guests.find(x => x.n === a.dataset.add), k = norm(g.n), recs = window.SEATING.people[sha256(k)] || [];
+    const g = A.guests.find(x => x.key === a.dataset.add), k = norm(g.n), recs = window.SEATING.people[sha256(k)] || [];
     addPerson(g.n, k, Math.max(0, recs.findIndex(r => r.n === g.n && r.t === g.t)));
   });
 
@@ -136,7 +140,7 @@
     if (q.length < 2) { out.innerHTML = ''; return; }
     const hits = A.guests.filter(g => (g.n + ' ' + g.g).toLowerCase().includes(q)).slice(0, 300);
     out.innerHTML = hits.length ? '<ul class="people hits">' + hits.map(g =>
-      `<li data-g="${A.guests.indexOf(g)}"><span>${g.n}</span><span class="tbl">${g.t[e] ? spotName(g.t[e]) : '–'}</span></li>`).join('') + '</ul>'
+      `<li data-g="${A.guests.indexOf(g)}"><span>${g.n}${g.p ? ` <small>(${g.p})</small>` : ''}</span><span class="tbl">${g.t[e] ? spotName(g.t[e]) : '–'}</span></li>`).join('') + '</ul>'
       : '<div class="msg">No match</div>';
     // tap a guest: add them to the list under the search box (same as the guest page) and open their table
     out.querySelectorAll('li').forEach(li => li.onclick = () => {

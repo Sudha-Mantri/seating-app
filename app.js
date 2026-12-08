@@ -51,6 +51,21 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 D.people = D.people || {};
 const waiting = {};
 window.SEAT_LOAD = (h, recs) => { D.people[h] = recs; (waiting[h] || []).forEach(f => f()); delete waiting[h]; };
+// One file per person; a 2nd person with the same name is "name#2", then "#3"...
+async function loadPerson(k) {
+  const h = sha256(k);
+  if (STAFF || (D.people[h] && D.people[h].full)) return D.people[h];
+  const first = await loadGuest(h);
+  if (!first) return null;
+  const all = [...first];
+  for (let n = 2; ; n++) {
+    const more = await loadGuest(sha256(k + '#' + n));
+    if (!more) break;
+    all.push(...more);
+  }
+  all.full = true; D.people[h] = all;
+  return all;
+}
 function loadGuest(h) {
   return new Promise(ok => {
     if (STAFF || D.people[h]) return ok(D.people[h]);
@@ -84,7 +99,7 @@ function render() {
   const mine = state.people.map((p, idx) => ({ p, idx, r: rec(p) })).filter(x => x.r);
   $('people').innerHTML = mine.map(({ p, idx, r }) =>
     `<li class="${r.t[e] && String(r.t[e]) === String(state.tab) ? 'sel' : ''}" data-t="${esc(r.t[e] || '')}"><span>${esc(p.name)}${(r.d || []).filter(d => d[0] === e || d[0] === -1).map(d => `<span class="dset">💃 ${esc(d[1])}</span>`).join('')}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
-      ${STAFF ? `<button type="button" class="pen" data-n="${esc(p.name)}" title="Change table">✏️</button>` : ''}<button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
+      ${STAFF ? `<button type="button" class="pen" data-n="${esc(r.key || p.name)}" title="Change table">✏️</button>` : ''}<button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
       `<div class="moment">⭐ <b>${esc(m[1])}</b> ${esc(m[2])}</div>`).join('')}</li>`).join('');
   document.querySelectorAll('.x').forEach(b => b.onclick = e2 => { e2.stopPropagation(); state.people.splice(+b.dataset.r, 1); save(); render(); });
   document.querySelectorAll('.people li').forEach(li => li.onclick = () => { if (li.dataset.t) { state.tab = li.dataset.t; save(); render(); } });
@@ -146,7 +161,7 @@ function staffSum(e, L) {
     <span>${tableCount(L, n)}</span>
     <span><i class="dot"></i> <b>${seats - seated}</b> open</span>` +
     (over.length ? `<span class="over">Over capacity: ${over.join(', ')}</span>` : '') +
-    (STAFF_NOTABLE(e).length ? `<span class="over">No table (tap to add): ${STAFF_NOTABLE(e).map(n => `<a class="addme" data-add="${esc(n)}">${esc(n)}</a>`).join(', ')}</span>` : '') + `</div>`;
+    (STAFF_NOTABLE(e).length ? `<span class="over">No table (tap to add): ${STAFF_NOTABLE(e).map(n => `<a class="addme" data-add="${esc(n)}">${esc(n.split(' | ')[0])}</a>`).join(', ')}</span>` : '') + `</div>`;
 }
 
 // the little "i": tap to show / hide the help bubble
@@ -160,7 +175,7 @@ function addPerson(name, k, i) {
 $('f').onsubmit = async ev => {
   ev.preventDefault();
   const name = title($('fn').value + ' ' + $('ln').value), k = norm($('fn').value, $('ln').value);
-  const recs = await loadGuest(sha256(k));
+  const recs = await loadPerson(k);
   if (!recs) {
     $('out').innerHTML = `<div class="msg">We couldn't find that name. Please check the spelling.</div>`;
     return;
@@ -169,8 +184,8 @@ $('f').onsubmit = async ev => {
   const pick = i => recs[i].k ? addPerson(recs[i].n, recs[i].k, 0) : addPerson(recs[i].n || name, k, i);
   if (recs.length === 1) return pick(0);
   $('out').innerHTML = `<div class="msg">More than one guest has this name. Which one?</div>` +
-    recs.map((r, i) => `<button type="button" class="pick" data-i="${i}">${esc(r.n || name)} · ${esc(r.g)}</button>`).join('');
+    recs.map((r, i) => `<button type="button" class="pick" data-i="${i}">${esc(r.n || name)}${r.p ? ' · Party: ' + esc(STAFF ? r.p : unlock(r.p, k)) : ''}</button>`).join('');
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => pick(+b.dataset.i));
 };
 // guests already added on this phone: fetch just their files, then draw
-Promise.all([...new Set(state.people.map(p => sha256(p.k)))].map(loadGuest)).then(render);
+Promise.all([...new Set(state.people.map(p => p.k))].map(loadPerson)).then(render);
