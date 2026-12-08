@@ -1,0 +1,56 @@
+/**
+ * Copyright:   © 2026 Magnata, Inc. All rights reserved.
+ * File:        login.js
+ * Author:      Sudha Mantri
+ * Company:     Magnata, Inc.
+ * Date:        2026-12-08
+ * Version:     1.0
+ * Description: Username + password gate for admin.html and planner.html.
+ *              The names file (admin_locked.js) is encrypted; the right login
+ *              unlocks it in the browser, then staff.js + app.js load as
+ *              before. A wrong login unlocks nothing. Stays logged in until
+ *              the browser tab is closed.
+ */
+(function () {
+  const L = window.ADMIN_LOCKED, b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const SKEY = 'ky_admin_session';
+  async function open(master) {
+    const k = await crypto.subtle.importKey('raw', master, 'AES-GCM', false, ['decrypt']);
+    const txt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(L.data.iv) }, k, b64(L.data.ct));
+    window.ADMIN = JSON.parse(new TextDecoder().decode(txt));
+    sessionStorage.setItem(SKEY, btoa(String.fromCharCode(...new Uint8Array(master))));
+    document.getElementById('gate').remove();
+    for (const f of ['staff.js', 'app.js']) await new Promise(ok => {   // then the normal admin app
+      const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; document.body.appendChild(s);
+    });
+  }
+  async function login(user, pass) {
+    const u = L.users[user.trim().toLowerCase()];
+    if (!u) return false;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(`${user.trim().toLowerCase()}:${pass}`), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(u.salt), iterations: u.iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(u.iv) }, key, b64(u.ct))); }
+    catch (e) { return false; }
+  }
+  if (!L) {   // no logins made yet on this laptop
+    document.getElementById('f').outerHTML = '<div class="box msg">No logins set up yet. In Terminal: node logins.js add sudha, then ./update.sh</div>';
+    return;
+  }
+  const gate = document.createElement('form');
+  gate.id = 'gate'; gate.className = 'box gate';
+  gate.innerHTML = `<input id="gu" placeholder="Username" autocomplete="username" autocapitalize="none" required>
+    <input id="gp" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="go" type="submit">Log in</button><div id="gmsg" class="msg"></div>`;
+  document.getElementById('f').before(gate);
+  document.getElementById('f').hidden = true;
+  gate.onsubmit = async ev => {
+    ev.preventDefault();
+    document.getElementById('gmsg').textContent = 'Checking…';
+    const m = await login(document.getElementById('gu').value, document.getElementById('gp').value);
+    if (!m) { document.getElementById('gmsg').textContent = 'Wrong username or password.'; return; }
+    document.getElementById('f').hidden = false; open(m);
+  };
+  const saved = sessionStorage.getItem(SKEY);   // same tab, already logged in
+  if (saved) { document.getElementById('f').hidden = false; open(b64(saved)).catch(() => { sessionStorage.removeItem(SKEY); location.reload(); }); }
+})();

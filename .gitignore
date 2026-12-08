@@ -1,0 +1,13 @@
+# PRIVATE - real guest names, never commit
+admin_data.js
+planner_data.js
+*.xlsx
+*.csv
+# old copies
+*_backup.*
+admin_old.html
+backups/
+.DS_Store
+moves.json
+__pycache__/
+logins.json

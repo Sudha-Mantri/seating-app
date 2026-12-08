@@ -1,0 +1,373 @@
+"""
+Copyright:   © 2026 Magnata, Inc. All rights reserved.
+File:        gather_guests.py
+Author:      Sudha Mantri
+Company:     Magnata, Inc.
+Date:        2026-12-08
+Version:     1.0
+Description: Builds the full guest list for seating = everyone who RSVP'd
+             "Joyfully Accept" + everyone in a booked room (Christian's RL,
+             New Bookings, Bride/Groom/Guest Rooms tabs), plus their party
+             members. Writes a SAMPLE seating.xlsx with guessed tables:
+             19 tables, 10 left of the dance floor (odd 1-19, bride's side)
+             and 9 right (even 2-18, groom's side). Parties stay together.
+             The "Check" tab lists room names not found on the withjoy list.
+Usage:       build.py calls main() - the seating is worked out in memory, no
+             file needed. python3 export_excel.py saves it as seating.xlsx
+             when you want to look at it in Excel.
+"""
+import csv, json, re, unicodedata, pathlib, openpyxl
+from openpyxl.styles import Font, PatternFill
+
+HERE = pathlib.Path(__file__).parent
+ROOT = HERE.parent / "Krishna And Yashan Wedding"   # guest exports + room tracking live here
+# Always the newest plain withjoy export, e.g. guests/downloaded_guest-list-2026-12-09.csv
+# (V#/BACKUP copies are skipped: only the exact dated name counts).
+GUESTS = max((f for f in (ROOT / "guests").glob("downloaded_guest-list-*.csv")
+              if re.fullmatch(r"downloaded_guest-list-\d{4}-\d{2}-\d{2}\.csv", f.name)),
+             key=lambda f: f.name)
+ROOMS = ROOT / "Room Tracking" / "room requests.xlsx"
+EVENTS = ["Welcome Dinner", "Haldi & Holi", "Sangeet", "Wedding Ceremony", "Wedding Lunch", "Reception"]
+CEREMONY = "Wedding Ceremony"
+# Events seated in rows of chairs (Haldi faces the pergola, the ceremony faces the mandap)
+ROW_EVENTS = ["Haldi & Holi", CEREMONY]
+ROW_SIZE = 10   # chairs per row on each side of the aisle
+TABLE_SIZE = 10
+MIN_TABLES = 19   # every meal = 19 round-table equivalents (by seats: snake 2, square 1.2) (Sudha, 12/8)
+# Fixed tables per event from the LINE rental quotes + decor v6:
+#   (type, how many, seats each). Round tables of 10 are then added until
+#   everyone fits with at least one spare seat.
+FIXED = {
+    "Welcome Dinner": [("Rectangular", 10, 10)],   # LN Feb 25: 10 Mora rectangular (seats not stated -> 10)
+    "Sangeet":        [("Square", 6, 12)],         # LN Feb 26: 6 square Mora "for 12 people"
+    "Wedding Lunch":  [],
+    "Reception":      [("Serpentine", 2, 20)],     # decor v6: 2 serpentine "for 20 people"
+}
+
+
+COUPLE_TABLE = 1   # the bride and groom's own table, on the stage, at every meal
+
+
+def event_tables(ev, n_left, n_right):
+    """[(table#, type, seats, side)] for one meal.
+    Both sides of the dance floor get the SAME number of tables (Sudha, 12/8).
+    Fixed tables (snake / square / rectangular) are split evenly, front first;
+    round tables of 10 are added in pairs until everyone fits (with a spare
+    seat) and there are at least MIN_TABLES round-table equivalents.
+    The bigger side's extra guests fill the back tables on the other side.
+    Table 1 is always the couple's table on the stage, so guest tables start
+    at 2 and alternate: 2 left, 3 right, 4 left, ..."""
+    L, R = [], []
+    for typ, count, seats in FIXED.get(ev, []):
+        for k in range(count):
+            (L if k % 2 == 0 else R).append((typ, seats))
+
+    def seats_of(tables):
+        return sum(seats for _, seats in tables)
+
+    def units(tables):   # round-table equivalents by seats: snake 20 = 2, square 12 = 1.2, round 10 = 1
+        return seats_of(tables) / TABLE_SIZE
+
+    while (len(L) != len(R) or seats_of(L + R) < n_left + n_right + 1
+           or units(L + R) < MIN_TABLES):
+        (L if len(L) <= len(R) else R).append(("Round", TABLE_SIZE))
+    out = []
+    for k in range(len(L)):
+        out += [L[k] + ("L",), R[k] + ("R",)]
+    return [(i + 2, typ, seats, side) for i, (typ, seats, side) in enumerate(out)]
+
+
+SKIP = {"tbd", "weddingfeb", "yashankrishna", "dr"}
+
+
+def toks(s):
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z ]", " ", s).split()
+
+
+def room_names():
+    wb = openpyxl.load_workbook(ROOMS, read_only=True, data_only=True)
+    out = []
+
+    def add(raw, where):
+        for part in re.split(r"/|;|&| and ", str(raw or "")):
+            part = part.strip().lstrip("*")
+            if part:
+                out.append((part, where))
+
+    for sh in ["Christian RL 19 Nov", "Christian RL 19 Nov (2)"]:
+        for r in wb[sh].iter_rows(values_only=True):
+            if isinstance(r[0], (int, float)) and r[3]:
+                add(r[3], sh); add(r[10], sh)
+    for r in list(wb["New Bookings"].iter_rows(values_only=True))[2:]:
+        if r[1]:
+            add(r[1], "New Bookings"); add(r[2], "New Bookings")
+    for sh in ["Bride Rooms", "Groom Rooms", "Guest Rooms"]:
+        for r in list(wb[sh].iter_rows(values_only=True))[1:]:
+            if r[3]:
+                add(r[3], sh); add(r[10], sh)
+    return out
+
+
+def candidates(raw):
+    """Possible (first, last) readings of 'Cole,Jeffrey,Mr' or 'Rekha manhar patel'."""
+    if "," in raw:
+        p = [x.strip() for x in raw.split(",")]
+        a, b = toks(p[1] if len(p) > 1 else ""), toks(p[0])
+        yield from [(a, b), (b, a)]
+    else:
+        w = toks(raw)
+        yield (w[:1], w[1:])
+        for f in w[:-1]:
+            yield ([f], w[-1:])
+
+
+def main(save=False):
+    print("Using", GUESTS.name)
+    g = list(csv.DictReader(open(GUESTS, encoding="utf-8-sig")))
+    by_full, by_fl = {}, {}
+    for x in g:
+        f, l = toks(x["First Name"]), toks(x["Last Name"])
+        by_full.setdefault((" ".join(f), " ".join(l)), []).append(x)
+        if f and l:
+            by_fl.setdefault((f[0], l[-1]), []).append(x)
+
+    def tags(x):
+        """withjoy tags as a list: "Bride Friends|Room|Dance Set 1" -> [...]"""
+        return [t.strip() for t in x["Tags (Optional)"].split("|") if t.strip()]
+
+    def has_room_tag(x):
+        return "Room" in tags(x)
+    chosen = {x["ID"]: x for x in g
+              if x["RSVP"] == "Joyfully Accept" or (x["RSVP"] != "Regretfully Decline" and has_room_tag(x))}
+    unmatched = []
+    for raw, where in room_names():
+        hit = None
+        for f, l in candidates(raw):
+            if not f or not l or set(f + l) & SKIP:
+                continue
+            m = by_full.get((" ".join(f), " ".join(l))) or by_fl.get((f[0], l[-1]))
+            if m and len(m) == 1:
+                hit = m[0]; break
+        if hit:
+            if hit["RSVP"] != "Regretfully Decline":
+                chosen[hit["ID"]] = hit
+        elif not set(toks(raw)) & SKIP:
+            unmatched.append((raw, where))
+
+    parties = {}
+    for x in g:
+        if x["Party (Optional)"]:
+            parties.setdefault(x["Party (Optional)"], []).append(x)
+    for x in list(chosen.values()):
+        for y in parties.get(x["Party (Optional)"], []):
+            if y["RSVP"] != "Regretfully Decline":
+                chosen[y["ID"]] = y
+
+    def group(x):
+        """Seating group = the last Bride.../Groom... tag. Other tags (Room, NEW,
+        Dance Set 1, Speech...) are ignored, so adding them never moves anyone."""
+        t = [p[2:] if p.startswith("0 ") else p for p in tags(x)]
+        t = [p.replace("Be=rude", "Bride") for p in t]   # withjoy typo
+        t = [p for p in t if p.startswith(("Bride", "Groom")) and "Dance" not in p]   # "Bride and Groom Dance" is a dance, not a side
+        if t:
+            return t[-1]
+        # plus-one with no Bride/Groom tag (e.g. Ali Lin): use their party partner's group
+        for y in parties.get(x["Party (Optional)"], []):
+            if y is not x and any(q.startswith(("Bride", "Groom", "0 ")) for q in tags(y)):
+                return group(y)
+        return "Guest"
+
+    # vendors (planners, DJ, photographer, pandit) are working, not seated guests
+    # none of the 13 vendors (planners, DJ, photo, pandit...) get a table
+    guests = [x for x in chosen.values() if not any(t.startswith("Vendor") for t in tags(x))]
+    # the bride and groom have their own seats: the couple's table in front of
+    # the stage at meals, at the pergola / mandap for Haldi and the ceremony.
+    couple = [x for x in guests if {"Bride", "Groom"} & set(tags(x))]
+    groups = {}
+    for x in guests:
+        if x not in couple:
+            groups.setdefault(x["Party (Optional)"] or x["ID"], []).append(x)
+
+    # The couple sit together at table 1 (left, front) with the bride's family;
+    # the groom's family is at table 2 (right, front). Then each side fills
+    # outward group by group, so family sits with family and friends with friends.
+    COUPLE = {"Bride", "Groom"}
+    ORDER = {"L": ["Bride", "Bride Family", "Bride Extended Family", "Bride Family Friends",
+                   "Bride Friends", "Bride Abhyasi Friends"],
+             "R": ["Groom Family", "Groom Extended Family", "Groom Family Friends", "Groom Friends"]}
+
+    def side_of(p):
+        g0 = group(p[0])
+        return "L" if g0 in COUPLE or g0.startswith("Bride") else "R"
+
+    def rank(p):
+        s, g0 = side_of(p), group(p[0])
+        g0 = "Bride" if g0 in COUPLE else g0
+        return ORDER[s].index(g0) if g0 in ORDER[s] else len(ORDER[s])
+
+    # Meals: each event has its own tables (counts and sizes differ), so a
+    # guest's table number can differ by event. Left = bride's side, right = groom's.
+    seat = {x["ID"]: [""] * len(EVENTS) for x in guests}
+    for x in couple:
+        seat[x["ID"]] = ["" if ev in ROW_EVENTS else COUPLE_TABLE for ev in EVENTS]
+    tables_by_event = {}
+    for ei, ev in enumerate(EVENTS):
+        if ev in ROW_EVENTS:
+            continue
+        n_side = {s: sum(len(p) for p in groups.values() if side_of(p) == s) for s in "LR"}
+        tables = event_tables(ev, n_side["L"], n_side["R"])
+        tables_by_event[ev] = tables
+        cap = {t: seats for t, _, seats, _ in tables}
+        left = [t for t, _, _, side in tables if side == "L"]
+        right = [t for t, _, _, side in tables if side == "R"]
+        fill = {t: 0 for t in cap}
+        for s, own, other in (("L", left, right), ("R", right, left)):
+            ps = sorted([p for p in groups.values() if side_of(p) == s],
+                        key=lambda p: (rank(p), group(p[0]), -len(p), p[0]["Last Name"].lower()))
+            for p in ps:
+                # first table on this side (front to back) with room; overflow to the other side.
+                # Tables 2-3 (front, next to the stage) only take immediate family.
+                t = next((t for t in own + [o for o in other if o > 3]
+                          if fill[t] + len(p) <= cap[t] and (t > 3 or rank(p) <= 1)), own[-1])
+                fill[t] += len(p)
+                for x in p:
+                    seat[x["ID"]][ei] = t
+
+    # Row events (Haldi, Wedding ceremony): rows facing the pergola / mandap.
+    # Bride's side (L) = bride's family in front, then bride's friends;
+    # groom's side (R) the same. Rows hold 10; a party stays in one row.
+    # The couple are at the front (pergola / mandap).
+    # Both sides get the same number of rows; a side's extra parties take
+    # the back rows on the other side.
+    rows_used = {}
+    for ev in ROW_EVENTS:
+        ci = EVENTS.index(ev)
+        front = [x for p in groups.values() if group(p[0]) in COUPLE | {"Vendor Pandit"} for x in p]
+        for x in front:
+            seat[x["ID"]][ci] = ""                    # at the pergola / mandap
+        order = {s: sorted([p for p in groups.values() if side_of(p) == s
+                            and group(p[0]) not in COUPLE | {"Vendor Pandit"}],
+                           key=lambda p: (rank(p), group(p[0]), -len(p), p[0]["Last Name"].lower()))
+                 for s in "LR"}
+        n = -(-sum(len(p) for s in "LR" for p in order[s]) // (2 * ROW_SIZE))   # rows per side, first try
+        while True:
+            fill = {s: [0] * n for s in "LR"}
+            where, left_over = {}, []
+            for s in "LR":
+                for p in order[s]:
+                    r = next((i for i in range(n) if fill[s][i] + len(p) <= ROW_SIZE), None)
+                    if r is None:
+                        left_over.append((s, p))
+                    else:
+                        fill[s][r] += len(p); where[id(p)] = (s, r)
+            for s, p in left_over:                     # overflow: back rows, other side
+                o = "R" if s == "L" else "L"
+                r = next((i for i in reversed(range(n)) if fill[o][i] + len(p) <= ROW_SIZE), None)
+                if r is None:
+                    break
+                fill[o][r] += len(p); where[id(p)] = (o, r)
+            else:
+                break
+            n += 1
+        for s in "LR":
+            for p in order[s]:
+                side, r = where[id(p)]
+                for x in p:
+                    seat[x["ID"]][ci] = f"{side}{r + 1}"
+        rows_used[ev] = {"L": n, "R": n}
+
+    # withjoy friend-set tags ARE the friends dance sets:
+    #   "Bride College Friend Set 1" -> Friends Dance Set 1, "... Friend Set 2" -> 2, ...
+    # "Family Dance Set N" tags are used as they are.
+    def dance_set(x):
+        sets = {f"Friends Dance Set {m.group(1)}" for t in tags(x)
+                for m in [re.search(r"Friend Set (\d+)", t)] if m}
+        sets |= {t for t in tags(x) if "Dance" in t}
+        return ", ".join(sorted(sets))
+
+    # Table moves made on the admin page (✏️ -> moves.json), applied on top of
+    # the automatic seating so they survive every new export. "" = no table.
+    mf = HERE / "moves.json"
+    if mf.exists():
+        moves = json.loads(mf.read_text() or "{}")
+        by_name = {re.sub(r"\s+", " ", f"{x['First Name']} {x['Last Name']}").strip(): x for x in guests}
+        done, gone = 0, []
+        for name, evs in moves.items():
+            x = by_name.get(name)
+            if not x:
+                gone.append(name); continue          # declined / removed on withjoy: move is dropped
+            for ev, t in evs.items():
+                if ev in EVENTS:
+                    seat[x["ID"]][EVENTS.index(ev)] = int(t) if str(t).isdigit() else t; done += 1
+        print(f"{done} table moves applied from moves.json" + (f"; not on the guest list any more: {', '.join(gone)}" if gone else ""))
+
+    wb = openpyxl.Workbook()
+    hf, hfill = Font(bold=True, color="FFE591"), PatternFill("solid", fgColor="06425A")
+    ws = wb.active; ws.title = "Seating"
+    ws.append(["#", "First Name", "Last Name", "Tags", "Party", "Dance Set"] + EVENTS)
+    guests.sort(key=lambda x: (x["Last Name"].lower(), x["First Name"].lower()))
+    for i, x in enumerate(guests, 1):
+        ws.append([i, x["First Name"].strip(), x["Last Name"].strip(),
+                   x["Tags (Optional)"].strip(),
+                   x["Party (Optional)"].strip(), dance_set(x)] + seat[x["ID"]])   # exactly as withjoy has it
+    for col, w in zip("ABCDEFGHIJKL", [5, 16, 18, 30, 30, 20, 15, 13, 10, 17, 14, 11]):
+        ws.column_dimensions[col].width = w
+
+    lay = wb.create_sheet("Layout")
+    lay.append(["#", "Event", "Table", "Type", "Seats", "Side of dance floor"])
+    n = 0
+    for ev in EVENTS:
+        if ev in ROW_EVENTS:
+            for s in ("L", "R"):
+                for r in range(1, rows_used[ev][s] + 1):
+                    n += 1
+                    lay.append([n, ev, f"{s}{r}", "Row", ROW_SIZE, "Left" if s == "L" else "Right"])
+            continue
+        for t, typ, seats, side in tables_by_event[ev]:
+            n += 1
+            lay.append([n, ev, t, typ, seats, "Left" if side == "L" else "Right"])
+    for col, w in zip("ABCDEF", [5, 16, 8, 14, 8, 20]):
+        lay.column_dimensions[col].width = w
+
+    notes = wb.create_sheet("Notes")
+    notes.append(["#", "Note"])
+    for i, n in enumerate([
+        "Vendors: 13 people in 6 rooms (Christian's RL 19 Nov). They are working, NOT seated with guests.",
+        "Planners: 2 rooms, 4 people - Jennyfer Reyes, Lilly Cruz, Jorge Espinoza, Paulina Romero.",
+        "Photography: 1 room, 2 people - Gareth Davies, Luis Alberto Vazquez Alvarez.",
+        "Room 70420557: 3 people - Pedro Chagoya Balam, David Rivero Ek, Vanessa Cuxin Dominguez (vendor not stated - ask).",
+        "DJ: 1 room, 3 people - Samir Thaker, Ravjeet Singh, Rajin Saini.",
+        "No tables are assigned to any of the 13 vendors, including Pandit Dharmasetu (he can sit with Sudha if needed).",
+        "Seated count = 180 guests (144 accepted + 36 with a room but no RSVP). Tables per event differ - see Layout tab.",
+    ], 1):
+        notes.append([i, n])
+    notes.column_dimensions["B"].width = 110
+
+    chk = wb.create_sheet("Check")
+    chk.append(["#", "Room name not found on the guest list", "Room source"])
+    for i, (raw, where) in enumerate(sorted(set(unmatched)), 1):
+        chk.append([i, raw, where])
+    chk.column_dimensions["B"].width = 42; chk.column_dimensions["C"].width = 24
+
+    for s in wb.worksheets:
+        for c in s[1]:
+            c.font, c.fill = hf, hfill
+        s.freeze_panes = "B2"
+    if save:
+        wb.save(HERE / "seating.xlsx")
+
+    acc = sum(1 for x in guests if x["RSVP"] == "Joyfully Accept")
+    print(f"{len(guests)} guests ({acc} accepted + {len(guests)-acc} room/party without RSVP)")
+    for ev, tables in tables_by_event.items():
+        nl = sum(1 for *_, side in tables if side == "L")
+        print(f"  {ev}: {len(tables)} tables ({nl} bride side, {len(tables) - nl} groom side), "
+              f"{sum(s for _, _, s, _ in tables)} seats")
+    for ev, ru in rows_used.items():
+        print(f"  {ev}: {ru['L']} bride's rows + {ru['R']} groom's rows")
+    print(f"{len(set(unmatched))} room names to check (Check tab)")
+    return wb
+
+
+if __name__ == "__main__":
+    main(save=True)
