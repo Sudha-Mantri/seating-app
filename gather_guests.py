@@ -303,6 +303,16 @@ def main(save=False):
                 seat[x["ID"]][e] = used[0]
             for x in young:
                 seat[x["ID"]][e] = used[1]
+        # rows hold 10: if the youngsters' row is now over, move the extra
+        # non-family guests (last first) up into the elders' row
+        if len(used) >= 2 and str(used[0])[:1].isalpha():
+            # only people sitting there alone (no party member in that row), so couples stay together
+            row = [x for x in guests if seat[x["ID"]][e] == used[1]]
+            others = [x for x in row if x not in fam and not (x["Party (Optional)"] and
+                      sum(1 for y in row if y["Party (Optional)"] == x["Party (Optional)"]) > 1)]
+            while sum(1 for x in guests if seat[x["ID"]][e] == used[1]) > 10 and others \
+                    and sum(1 for x in guests if seat[x["ID"]][e] == used[0]) < 10:
+                seat[others.pop()["ID"]][e] = used[0]
 
     # Table moves made on the admin page (✏️ -> moves.json), applied on top of
     # the automatic seating so they survive every new export. "" = no table.
