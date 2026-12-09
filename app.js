@@ -48,12 +48,18 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 
 // Guest page: each guest is a small file g/<code>.js, downloaded only when
 // their name is typed here (staff pages already have everyone).
-// Important Info + Resort Maps: one copy here, shown at the top of every page
-// (guest, admin, planner), right above the name box. Styles: .ginfo in styles.css.
+// Important Info + Resort Maps: one copy here for every page (guest, admin,
+// planner). Two buttons top right in the header open each as its own page;
+// "Back to seating" (or the same button again) returns. Styles: styles.css.
+document.querySelector('.hero').insertAdjacentHTML('beforeend',
+  '<div class="topnav"><button type="button" data-view="info">&#8505;&#65039; Info</button>' +
+  '<button type="button" data-view="maps">&#128506;&#65039; Maps</button>' +
+  '<a class="btn" href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760; Website</a></div>');
 $('f').insertAdjacentHTML('beforebegin', `
 <!-- Guest information (Sudha 12/9), word for word from the card -->
-  <details class="box ginfo">
-    <summary>&#8505;&#65039; Important Info</summary>
+  <section class="box ginfo" id="view-info" hidden>
+    <button type="button" class="back" data-view="">&larr; Back to seating</button>
+    <h2>Important Info</h2>
     <h3>Dining at Our Events</h3>
     <p>Enjoy a variety of international and Indian cuisines, with both vegetarian and non-vegetarian options. The wedding lunch will be exclusively vegetarian.</p>
     <p>Dietary and allergy information provided during your RSVP has been shared with the resort. Individually prepared and plated meals will be available at wedding events for guests who have reported food allergies. Guests are also welcome to enjoy the buffet, mindful of their individual dietary needs. For any special requirements, please speak directly with the resort staff.</p>
@@ -71,16 +77,28 @@ $('f').insertAdjacentHTML('beforebegin', `
       <li>Christian Moreno &middot; Marriott Manager<br><a href="tel:+529988489600,6620">+52 998 848 9600 ext. 6620</a></li>
       <li>General Emergency &middot; <a href="tel:911">911</a></li>
     </ul>
-  </details>
-  <details class="box ginfo">
-    <summary>&#128506;&#65039; Resort Maps</summary>
+  </section>
+  <section class="box ginfo" id="view-maps" hidden>
+    <button type="button" class="back" data-view="">&larr; Back to seating</button>
+    <h2>Resort Maps</h2>
     <h3>Marriott Canc&uacute;n All-Inclusive</h3>
     <a href="maps/marriott_all_inclusive.jpg" target="_blank"><img class="map" src="maps/marriott_all_inclusive.jpg" alt="Marriott All-Inclusive map" loading="lazy"></a>
     <h3>JW Marriott Canc&uacute;n</h3>
     <a href="maps/jw_marriott.jpg" target="_blank"><img class="map" src="maps/jw_marriott.jpg" alt="JW Marriott map" loading="lazy"></a>
     <p class="hint">Tap a map to open it full size and zoom in.</p>
-  </details>
+  </section>
 `);
+function showView(v) {
+  document.body.dataset.view = v || '';
+  ['info', 'maps'].forEach(x => { $('view-' + x).hidden = x !== v; });
+  document.querySelectorAll('.topnav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-view]'); if (!b) return;
+  const v = b.dataset.view;
+  showView(v && document.body.dataset.view !== v ? v : '');
+});
 
 D.people = D.people || {};
 const waiting = {};
