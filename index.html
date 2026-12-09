@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  Copyright:   © 2026 Magnata, Inc. All rights reserved.
+  File:        index.html
+  Author:      Sudha Mantri
+  Company:     Magnata, Inc.
+  Date:        2026-12-08
+  Version:     1.0
+  Description: Guest page. Type a name to add a guest; the guests added on
+               this phone are listed under the name fields with their table.
+               Pick an event in the bottom bar. Below: the table card with the
+               floor plan and everyone at that table. The app code is in
+               app.js (shared with admin.html and planner.html).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Sudha Mantri">
+<title>Krishna weds Yashan · Find Your Table</title>
+<script>document.write('<link rel="stylesheet" href="styles.css?v=' + Date.now() + '">');  /* always the newest styles */</script>
+</head>
+<body class="guest">
+<div class="app">
+<main>
+  <header class="hero">
+    <img class="photo" src="couple.jpg" alt="Krishna and Yashan">
+    <div><h1>Krishna weds Yashan</h1><div class="sub">Find your event table</div></div>
+  </header>
+
+  <form class="box" id="f">
+    <div class="quick">
+      <input id="fn" placeholder="First" aria-label="First name" autocomplete="given-name" autocapitalize="words" required>
+      <input id="ln" placeholder="Last" aria-label="Last name" autocomplete="family-name" autocapitalize="words" required>
+      <button class="go" type="submit" id="gobtn" aria-label="Add guest">Find</button>
+      <button class="info" type="button" id="infobtn" aria-label="Help">i</button>
+    </div>
+    <div class="tip" id="tip" hidden>Type a guest's first and last name to see where they sit. Add family or friends too &ndash; everyone you add is saved on this phone.</div>
+    <div id="out"></div>
+    <ul class="people" id="people" hidden></ul>
+  </form>
+
+
+  <div class="box evinfo" id="evinfo" hidden></div>
+
+
+  <div id="tables"></div>
+
+
+  <nav class="tabbar" id="evbox" hidden><div class="events" id="events"></div></nav>
+</main>
+</div>
+
+<script>document.write('<script src="floor.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="sha256.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');  /* always the newest data, never a cached copy */</script>
+<script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
+</body>
+</html>
