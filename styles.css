@@ -201,3 +201,13 @@ body.guest { --white: #FFFFFF; color: var(--white); }
 .movebar button { font-size: 12.5px; padding: 2px 8px; border-radius: 8px; border: 0; background: var(--gold); color: #1A1A1A; }
 .addme { color: #fff; text-decoration: underline; cursor: pointer; }
 .gate { display: flex; flex-wrap: wrap; gap: 6px; } .gate input { flex: 1 1 140px; padding: 8px 10px; border-radius: 10px; border: 0; font-size: 16px; } .gate .msg { flex-basis: 100%; color: #fff; }
+
+/* Guest information: dining, resort, important contacts (index.html) */
+.ginfo summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+.ginfo h3 { margin: 16px 0 6px; font-size: 16px; }
+.ginfo p { margin: 0 0 10px; line-height: 1.5; }
+.ginfo .contacts { list-style: none; margin: 0; padding: 0; }
+.ginfo .contacts li { padding: 8px 0; border-top: 1px solid rgba(255, 229, 145, .2); line-height: 1.5; }
+.ginfo a { color: inherit; font-weight: 700; }
+.ginfo .map { display: block; width: 100%; height: auto; border-radius: 8px; margin: 4px 0 10px; }
+.ginfo .hint { font-size: 13px; opacity: .8; }

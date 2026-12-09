@@ -12,7 +12,7 @@
 #              Checks data.js has no readable names, then asks before sending.
 # Usage:       ./publish.sh   (run ./update.sh first)
 cd "${0:A:h}"
-FILES=(index.html app.js floor.js sha256.js styles.css data.js couple.jpg g
+FILES=(index.html app.js floor.js sha256.js styles.css data.js couple.jpg g maps
        admin.html planner.html staff.js login.js admin_locked.js)   # admin: names locked, login needed
 
 remote=$(git remote get-url origin 2>/dev/null)

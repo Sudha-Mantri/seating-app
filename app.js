@@ -48,6 +48,40 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 
 // Guest page: each guest is a small file g/<code>.js, downloaded only when
 // their name is typed here (staff pages already have everyone).
+// Important Info + Resort Maps: one copy here, shown at the top of every page
+// (guest, admin, planner), right above the name box. Styles: .ginfo in styles.css.
+$('f').insertAdjacentHTML('beforebegin', `
+<!-- Guest information (Sudha 12/9), word for word from the card -->
+  <details class="box ginfo">
+    <summary>&#8505;&#65039; Important Info</summary>
+    <h3>Dining at Our Events</h3>
+    <p>Enjoy a variety of international and Indian cuisines, with both vegetarian and non-vegetarian options. The wedding lunch will be exclusively vegetarian.</p>
+    <p>Dietary and allergy information provided during your RSVP has been shared with the resort. Individually prepared and plated meals will be available at wedding events for guests who have reported food allergies. Guests are also welcome to enjoy the buffet, mindful of their individual dietary needs. For any special requirements, please speak directly with the resort staff.</p>
+    <h3>Resort Dining</h3>
+    <p>Throughout your stay, you are welcome to enjoy the resort&rsquo;s all-inclusive restaurants and bars. Some specialty restaurants may require reservations, which can be made up to seven days in advance through the concierge or front desk.</p>
+    <h3>Resort Information</h3>
+    <p>Check-out: 12:00 noon. Your all-inclusive benefits continue until 3:00 PM on your departure day.</p>
+    <p>All-inclusive privileges apply exclusively to Marriott Canc&uacute;n All-Inclusive and do not extend to the neighboring JW Marriott Canc&uacute;n.</p>
+    <h3>Important Contacts</h3>
+    <ul class="contacts">
+      <li>Jennyfer Reyes &middot; Wedding Planner<br><a href="tel:+529842158539">+52 984 215 8539</a></li>
+      <li>Lilly Cruz &middot; Wedding Planner<br><a href="tel:+529981360120">+52 998 136 0120</a></li>
+      <li>Prince Riviera &middot; Transportation<br><a href="tel:+529981319674">+52 998 131 9674</a></li>
+      <li>Marriott &middot; Front Desk<br><a href="tel:+529988812000">+52 998 881 2000</a></li>
+      <li>Christian Moreno &middot; Marriott Manager<br><a href="tel:+529988489600,6620">+52 998 848 9600 ext. 6620</a></li>
+      <li>General Emergency &middot; <a href="tel:911">911</a></li>
+    </ul>
+  </details>
+  <details class="box ginfo">
+    <summary>&#128506;&#65039; Resort Maps</summary>
+    <h3>Marriott Canc&uacute;n All-Inclusive</h3>
+    <a href="maps/marriott_all_inclusive.jpg" target="_blank"><img class="map" src="maps/marriott_all_inclusive.jpg" alt="Marriott All-Inclusive map" loading="lazy"></a>
+    <h3>JW Marriott Canc&uacute;n</h3>
+    <a href="maps/jw_marriott.jpg" target="_blank"><img class="map" src="maps/jw_marriott.jpg" alt="JW Marriott map" loading="lazy"></a>
+    <p class="hint">Tap a map to open it full size and zoom in.</p>
+  </details>
+`);
+
 D.people = D.people || {};
 const waiting = {};
 window.SEAT_LOAD = (h, recs) => { D.people[h] = recs; (waiting[h] || []).forEach(f => f()); delete waiting[h]; };
