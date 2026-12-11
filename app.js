@@ -97,7 +97,7 @@ function showView() {
   document.querySelectorAll('.topnav [data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
   document.querySelectorAll('.mark').forEach(m => m.classList.toggle('hl', h === 'map-' + m.dataset.ev));
   const hl = document.querySelector('.mark.hl');
-  if (hl) hl.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
+  if (hl) hl.scrollIntoView({ block: 'center' }); else { window.scrollTo(0, 0); document.querySelector('main').scrollTop = 0; }   // computer: main scrolls, not the window
 }
 window.addEventListener('hashchange', showView);
 showView();
