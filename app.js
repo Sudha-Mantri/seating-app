@@ -48,56 +48,66 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 
 // Guest page: each guest is a small file g/<code>.js, downloaded only when
 // their name is typed here (staff pages already have everyone).
-// Important Info + Resort Maps: one copy here for every page (guest, admin,
-// planner). Two buttons top right in the header open each as its own page;
-// "Back to seating" (or the same button again) returns. Styles: styles.css.
-document.querySelector('.hero').insertAdjacentHTML('beforeend',
-  '<div class="topnav"><button type="button" data-view="info">&#8505;&#65039; Info</button>' +
-  '<button type="button" data-view="maps">&#128506;&#65039; Maps</button>' +
-  '<a class="btn" href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760; Website</a></div>');
+// Top navigation, one copy for every page (guest, admin, planner):
+// Seating · Contacts · Maps · Website, all at the same level. Each page has
+// its own address (#contacts, #maps, #map-Reception), so the phone's own
+// back / forward buttons work. Tapping an event's 📍 location opens the map
+// on that event's marker; tapping a marker goes to that event's seating.
+const MAPS = { mai: ['Marriott Cancún All-Inclusive', 'maps/marriott_all_inclusive.png'],
+               jw:  ['JW Marriott Cancún', 'maps/jw_marriott.png'] };
+// our event markers: map, x %, y % of the map picture, icon, star color
+const SPOT = {
+  'Welcome Dinner':    ['jw', 89.8, 50.5, '🌼', '#13264B'],
+  'Haldi & Holi':      ['mai', 60.5, 17.6, '🍋', '#06425A'],
+  'Sangeet':           ['mai', 51.6, 42.0, '🌈', '#352040'],
+  'Baraat':            ['mai', 50.3, 15.3, '🚘', '#005B50'],
+  'Wedding Ceremony':  ['jw', 85.2, 16.7, '☀️', '#06425A'],
+  'Wedding Lunch':     ['mai', 37.4, 49.9, '🌿', '#780B32'],
+  'Cocktail':          ['jw', 91.8, 62.7, '🥂', '#352040'],
+  'Reception':         ['mai', 10.3, 71.8, '💎', '#352040'],
+  'Farewell Breakfast':['mai', 30.5, 44.4, '☕', '#780B32'] };
+const CONTACTS = [['Jennyfer Reyes', 'Wedding Planner', '+52 984 215 8539'],
+                  ['Lilly Cruz', 'Wedding Planner', '+52 998 136 0120'],
+                  ['Prince Riviera', 'Transportation', '+52 998 131 9674'],
+                  ['Marriott', 'Front Desk', '+52 998 881 2000'],
+                  ['Christian Moreno', 'Marriott Manager', '+52 998 848 9600 ext. 6620'],
+                  ['General Emergency', '', '911']];
+const tel = n => 'tel:' + n.replace(/ ext\. /, ',').replace(/[^\d+,]/g, '');
+document.querySelector('.hero').insertAdjacentHTML('afterend', `<nav class="topnav">
+  <a href="#" data-nav="">&#127869;&#65039;<span>Seating</span></a>
+  <a href="#contacts" data-nav="contacts">&#128222;<span>Contacts</span></a>
+  <a href="#maps" data-nav="maps">&#128506;&#65039;<span>Maps</span></a>
+  <a href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760;<span>Website</span></a></nav>`);
 $('f').insertAdjacentHTML('beforebegin', `
-<!-- Guest information (Sudha 12/9), word for word from the card -->
-  <section class="box ginfo" id="view-info" hidden>
-    <button type="button" class="back" data-view="">&larr; Back to seating</button>
-    <h2>Important Info</h2>
-    <h3>Dining at Our Events</h3>
-    <p>Enjoy a variety of international and Indian cuisines, with both vegetarian and non-vegetarian options. The wedding lunch will be exclusively vegetarian.</p>
-    <p>Dietary and allergy information provided during your RSVP has been shared with the resort. Individually prepared and plated meals will be available at wedding events for guests who have reported food allergies. Guests are also welcome to enjoy the buffet, mindful of their individual dietary needs. For any special requirements, please speak directly with the resort staff.</p>
-    <h3>Resort Dining</h3>
-    <p>Throughout your stay, you are welcome to enjoy the resort&rsquo;s all-inclusive restaurants and bars. Some specialty restaurants may require reservations, which can be made up to seven days in advance through the concierge or front desk.</p>
-    <h3>Resort Information</h3>
-    <p>Check-out: 12:00 noon. Your all-inclusive benefits continue until 3:00 PM on your departure day.</p>
-    <p>All-inclusive privileges apply exclusively to Marriott Canc&uacute;n All-Inclusive and do not extend to the neighboring JW Marriott Canc&uacute;n.</p>
-    <h3>Important Contacts</h3>
-    <ul class="contacts">
-      <li>Jennyfer Reyes &middot; Wedding Planner<br><a href="tel:+529842158539">+52 984 215 8539</a></li>
-      <li>Lilly Cruz &middot; Wedding Planner<br><a href="tel:+529981360120">+52 998 136 0120</a></li>
-      <li>Prince Riviera &middot; Transportation<br><a href="tel:+529981319674">+52 998 131 9674</a></li>
-      <li>Marriott &middot; Front Desk<br><a href="tel:+529988812000">+52 998 881 2000</a></li>
-      <li>Christian Moreno &middot; Marriott Manager<br><a href="tel:+529988489600,6620">+52 998 848 9600 ext. 6620</a></li>
-      <li>General Emergency &middot; <a href="tel:911">911</a></li>
-    </ul>
+  <section class="box ginfo" id="view-contacts" hidden>
+    <h2>Important Contacts</h2>
+    <ul class="contacts">${CONTACTS.map(([who, role, n]) =>
+      `<li><span>${who}${role ? `<small>${role}</small>` : ''}</span><a href="${tel(n)}">${n}</a></li>`).join('')}</ul>
   </section>
   <section class="box ginfo" id="view-maps" hidden>
-    <button type="button" class="back" data-view="">&larr; Back to seating</button>
-    <h2>Resort Maps</h2>
-    <h3>Marriott Canc&uacute;n All-Inclusive</h3>
-    <a href="maps/marriott_all_inclusive.jpg" target="_blank"><img class="map" src="maps/marriott_all_inclusive.jpg" alt="Marriott All-Inclusive map" loading="lazy"></a>
-    <h3>JW Marriott Canc&uacute;n</h3>
-    <a href="maps/jw_marriott.jpg" target="_blank"><img class="map" src="maps/jw_marriott.jpg" alt="JW Marriott map" loading="lazy"></a>
-    <p class="hint">Tap a map to open it full size and zoom in.</p>
-  </section>
-`);
-function showView(v) {
-  document.body.dataset.view = v || '';
-  ['info', 'maps'].forEach(x => { $('view-' + x).hidden = x !== v; });
-  document.querySelectorAll('.topnav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  window.scrollTo(0, 0);
+    ${Object.entries(MAPS).map(([k, [name, src]]) => `<h2>${name}</h2>
+      <div class="mapwrap" id="map-${k}"><img class="map" src="${src}" alt="${name} map">${
+        Object.entries(SPOT).filter(([, s]) => s[0] === k).map(([ev, s]) =>
+          `<a class="mark" data-ev="${ev}" style="left:${s[1]}%;top:${s[2]}%;--c:${s[4]}"><b><i>${s[3]}</i></b><span>${ev}</span></a>`).join('')}</div>`).join('')}
+  </section>`);
+function showView() {
+  const h = decodeURIComponent(location.hash.slice(1)), v = h.startsWith('map') ? 'maps' : h;
+  document.body.dataset.view = v;
+  ['contacts', 'maps'].forEach(x => { $('view-' + x).hidden = x !== v; });
+  document.querySelectorAll('.topnav [data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
+  document.querySelectorAll('.mark').forEach(m => m.classList.toggle('hl', h === 'map-' + m.dataset.ev));
+  const hl = document.querySelector('.mark.hl');
+  if (hl) hl.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
 }
+window.addEventListener('hashchange', showView);
+showView();
 document.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-view]'); if (!b) return;
-  const v = b.dataset.view;
-  showView(v && document.body.dataset.view !== v ? v : '');
+  const loc = ev.target.closest('[data-spot]');      // 📍 location -> its marker on the map
+  if (loc) { ev.preventDefault(); location.hash = 'map-' + loc.dataset.spot; return; }
+  const m = ev.target.closest('.mark');              // marker -> that event's seating
+  if (m && D.events.includes(m.dataset.ev)) {
+    state.ev = D.events.indexOf(m.dataset.ev); state.tab = null; save(); location.hash = ''; render();
+  }
 });
 
 D.people = D.people || {};
@@ -141,7 +151,7 @@ function render() {
   // one line: icon + event + short date/time; venue (if any) on a small second line
   const time = (inf.when || '').split(' · ')[1] || '';
   $('evinfo').innerHTML = `<b>${theme(ev).ic} ${esc(ev)}</b> <span class="evwhen">${esc([inf.short, time].filter(Boolean).join(' · '))}</span>` +
-    (inf.where ? `<span class="evline">${esc(inf.where)}</span>` : '');
+    (inf.where ? `<a class="evline loc" data-spot="${esc(ev)}">&#128205; ${esc(inf.where)}</a>` : '');
   document.querySelectorAll('.ev').forEach(b => b.onclick = () => { state.ev = +b.dataset.e; state.tab = null; save(); render(); });
   const C = theme(ev).c;
   document.body.style.setProperty('--c', C);
@@ -169,7 +179,7 @@ function render() {
   if (!spots.length && STAFF) {   // staff, nothing picked yet: just the plan + totals (tap a table or search)
     $('evinfo').hidden = true;
     $('tables').innerHTML = `<div class="box tcard" style="border-radius:16px"><div class="thead"><h2><span class="hic">${theme(ev).ic}</span> ${esc(ev)}</h2>
-        <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? '<br>' + esc(inf.where) : ''}</div></div>
+        <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? `<br><a class="loc" data-spot="${esc(ev)}">&#128205; ${esc(inf.where)}</a>` : ''}</div></div>
       ${planSVG(L, null, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true, click: true, counts: STAFF_COUNTS(e) })}
       ${staffSum(e, L)}</div>`;
     document.querySelectorAll('.tcard [data-t]').forEach(el => el.onclick = () => { state.tab = el.dataset.t; save(); render(); });
@@ -185,7 +195,7 @@ function render() {
   $('tables').innerHTML = `<div class="ttabs">${spots.map(x =>
       `<button class="ttab${x === t ? ' on' : ''}" data-t="${esc(x)}">${esc(spotName(x))}</button>`).join('')}</div>
     <div class="box tcard"><div class="thead"><h2><span class="hic">${theme(ev).ic}</span> ${esc(ev)}</h2>
-        <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? '<br>' + esc(inf.where) : ''}</div></div>
+        <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? `<br><a class="loc" data-spot="${esc(ev)}">&#128205; ${esc(inf.where)}</a>` : ''}</div></div>
       ${planSVG(L, t, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true, click: STAFF, counts: STAFF ? STAFF_COUNTS(e) : null,
         also: mine.map(x => String(x.r.t[e] || '')).filter(Boolean) })}
       ${STAFF ? staffSum(e, L) : ''}
