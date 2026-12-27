@@ -26,6 +26,31 @@ GUESTS = ROOT / "guests" / "seating_app_guest_list_latest.csv"
 ROOMS = ROOT / "Room Tracking" / "room requests.xlsx"
 EVENTS = ["Welcome Dinner", "Haldi & Holi", "Sangeet", "Wedding Ceremony", "Wedding Lunch", "Reception"]
 CEREMONY = "Wedding Ceremony"
+
+# ---- Seating plan agreed with Sudha 12/27 (guests/Seating_Plan.png) ----
+# The bride sits on the groom's left; they face the guests, so on the plan the
+# groom and his guests are on the LEFT and the bride and hers on the RIGHT.
+# Table events: groom even 2-22 (left), bride odd 3-19 (right), numbered top
+# to bottom in columns; 2/4 and 3/5 are the long family tables by the couple.
+TABLE_EVENTS = ["Welcome Dinner", "Sangeet", "Reception"]
+GROOM_TABLES = list(range(2, 23, 2))     # 2..22
+BRIDE_TABLES = list(range(3, 20, 2))     # 3..19
+LONG_TABLES = {2, 3, 4, 5}
+# who sits where at the table events (front tables first)
+BUCKETS = [  # (groups, tables)
+    ({"Groom Family", "Groom Extended Family", "Groom Family Friends"}, list(range(2, 19, 2))),
+    ({"Groom Friends"}, [20, 22]),
+    ({"Bride Family", "Bride Extended Family", "Bride Family Friends"}, [3, 5]),
+    (None, list(range(7, 20, 2))),   # None = every other bride group (Bride Friends, Abhyasi, ...)
+]
+# Open-seating events: no table numbers. About 20 seats next to the couple are
+# reserved for each family, everyone else sits anywhere.
+OPEN_EVENTS = ["Haldi & Holi", CEREMONY, "Wedding Lunch"]
+OPEN_SEATS = {"Haldi & Holi": 40, CEREMONY: 140, "Wedding Lunch": 140}
+RESERVED_SEATS = 20
+RES_GROOM, RES_BRIDE, OPEN_GROOM, OPEN_BRIDE = "RG", "RB", "OG", "OB"
+OPEN = (OPEN_GROOM, OPEN_BRIDE)   # open seating always says which side
+BRIDE_FAMILY = {"Bride Family", "Bride Extended Family", "Bride Family Friends"}
 # Events seated in rows of chairs (Haldi faces the pergola, the ceremony faces the mandap)
 ROW_EVENTS = ["Haldi & Holi", CEREMONY]
 ROW_SIZE = 10   # chairs per row on each side of the aisle
@@ -210,14 +235,51 @@ def main(save=False):
         g0 = "Bride" if g0 in COUPLE else g0
         return ORDER[s].index(g0) if g0 in ORDER[s] else len(ORDER[s])
 
-    # Meals: each event has its own tables (counts and sizes differ), so a
-    # guest's table number can differ by event. Left = bride's side, right = groom's.
     seat = {x["ID"]: [""] * len(EVENTS) for x in guests}
+    # the couple: table 1 at the meals and the lunch, at the pergola / mandap otherwise
     for x in couple:
-        seat[x["ID"]] = ["" if ev in ROW_EVENTS else COUPLE_TABLE for ev in EVENTS]
+        seat[x["ID"]] = ["" if ev in ("Haldi & Holi", CEREMONY) else COUPLE_TABLE for ev in EVENTS]
+
+    # ---- Table events (Seating_Plan.png): fixed tables, groups to their tables ----
+    sort_key = lambda p: (rank(p), group(p[0]), -len(p), p[0]["Last Name"].lower())
     tables_by_event = {}
+    for ei, ev in enumerate(TABLE_EVENTS):
+        ei = EVENTS.index(ev)
+        tables = [(t, "Rectangular" if t in LONG_TABLES else "Round", TABLE_SIZE, "L") for t in GROOM_TABLES] + \
+                 [(t, "Rectangular" if t in LONG_TABLES else "Round", TABLE_SIZE, "R") for t in BRIDE_TABLES]
+        tables_by_event[ev] = tables
+        fill = {t: 0 for t, *_ in tables}
+        for grps, own in BUCKETS:
+            if grps is None:
+                ps = [p for p in groups.values() if side_of(p) == "L" and group(p[0]) not in BRIDE_FAMILY | COUPLE]
+            else:
+                ps = [p for p in groups.values() if group(p[0]) in grps]
+            side = BRIDE_TABLES if own[0] % 2 else GROOM_TABLES
+            for p in sorted(ps, key=sort_key):
+                # its own tables first, then any table on the same side with room, front to back
+                t = next((t for t in own + side if fill[t] + len(p) <= TABLE_SIZE), own[-1])
+                fill[t] += len(p)
+                for x in p:
+                    seat[x["ID"]][ei] = t
+
+    # ---- Open-seating events: ~20 reserved per family next to the couple ----
+    # Groom's reserved = immediate family (tag Groom Family) + the Thakkars and
+    # their party. Bride's reserved = bride's family + family friends (Sudha 12/27).
+    def reserved(p):
+        if side_of(p) == "R" and any(group(x) == "Groom Family" or "thakkar" in x["Last Name"].lower() for x in p):
+            return RES_GROOM
+        if group(p[0]) in BRIDE_FAMILY:
+            return RES_BRIDE
+        return OPEN_BRIDE if side_of(p) == "L" else OPEN_GROOM
+    for ev in OPEN_EVENTS:
+        ei = EVENTS.index(ev)
+        for p in groups.values():
+            for x in p:
+                seat[x["ID"]][ei] = reserved(p)
+
+    # ---- old automatic seating (kept, not used any more) ----
     for ei, ev in enumerate(EVENTS):
-        if ev in ROW_EVENTS:
+        if True:   # replaced by the plan above (12/27)
             continue
         n_side = {s: sum(len(p) for p in groups.values() if side_of(p) == s) for s in "LR"}
         tables = event_tables(ev, n_side["L"], n_side["R"])
@@ -245,7 +307,7 @@ def main(save=False):
     # Both sides get the same number of rows; a side's extra parties take
     # the back rows on the other side.
     rows_used = {}
-    for ev in ROW_EVENTS:
+    for ev in []:   # rows replaced by open seating (12/27)
         ci = EVENTS.index(ev)
         front = [x for p in groups.values() if group(p[0]) in COUPLE | {"Vendor Pandit"} for x in p]
         for x in front:
@@ -351,11 +413,13 @@ def main(save=False):
     lay.append(["#", "Event", "Table", "Type", "Seats", "Side of dance floor"])
     n = 0
     for ev in EVENTS:
-        if ev in ROW_EVENTS:
-            for s in ("L", "R"):
-                for r in range(1, rows_used[ev][s] + 1):
-                    n += 1
-                    lay.append([n, ev, f"{s}{r}", "Row", ROW_SIZE, "Left" if s == "L" else "Right"])
+        if ev in OPEN_EVENTS:
+            for t, typ, seats, side in ((RES_GROOM, "Reserved", RESERVED_SEATS, "Left"),
+                                        (RES_BRIDE, "Reserved", RESERVED_SEATS, "Right"),
+                                        (OPEN_GROOM, "Open", OPEN_SEATS[ev] // 2, "Left"),
+                                        (OPEN_BRIDE, "Open", OPEN_SEATS[ev] // 2, "Right")):
+                n += 1
+                lay.append([n, ev, t, typ, seats, side])
             continue
         for t, typ, seats, side in tables_by_event[ev]:
             n += 1
@@ -394,7 +458,7 @@ def main(save=False):
     print(f"{len(guests)} guests ({acc} accepted + {len(guests)-acc} room/party without RSVP)")
     for ev, tables in tables_by_event.items():
         nl = sum(1 for *_, side in tables if side == "L")
-        print(f"  {ev}: {len(tables)} tables ({nl} bride side, {len(tables) - nl} groom side), "
+        print(f"  {ev}: {len(tables)} tables ({nl} groom side, {len(tables) - nl} bride side), "
               f"{sum(s for _, _, s, _ in tables)} seats")
     for ev, ru in rows_used.items():
         print(f"  {ev}: {ru['L']} bride's rows + {ru['R']} groom's rows")

@@ -14,8 +14,8 @@ const INFO = {
   'Welcome Dinner': { short: 'Thu, Feb 25', when: 'Thursday, February 25 · 6:00 PM', where: 'Beachside Garden, JW Marriott' },
   'Haldi & Holi':   { short: 'Fri, Feb 26', when: 'Friday, February 26 · 10:00 AM',  where: 'Delphina Beach, Marriott All-Inclusive' },
   'Sangeet':        { short: 'Fri, Feb 26', when: 'Friday, February 26 · 6:00 PM',   where: 'La Isla Events Terrace, Marriott All-Inclusive' },
-  'Wedding Ceremony': { short: 'Sat, Feb 27', when: 'Saturday, February 27 · 9:30 AM', where: 'On the beach in front of Beachside Garden, JW Marriott' },
-  'Wedding Lunch':  { short: 'Sat, Feb 27', when: 'Saturday, February 27 · 12:00 PM', where: '' },
+  'Wedding Ceremony': { short: 'Sat, Feb 27', when: 'Saturday, February 27 · 9:30 AM', where: 'Beach, JW Marriott' },
+  'Wedding Lunch':  { short: 'Sat, Feb 27', when: 'Saturday, February 27 · 12:00 PM', where: 'Hana / Toscanni, Marriott All-Inclusive' },
   'Reception':      { short: 'Sat, Feb 27', when: 'Saturday, February 27 · 7:00 PM',  where: 'Maya Ballroom, Marriott All-Inclusive' },
 };
 // event colors + icons = the star colors used on the resort maps
@@ -53,31 +53,41 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 // its own address (#contacts, #maps, #map-Reception), so the phone's own
 // back / forward buttons work. Tapping an event's 📍 location opens the map
 // on that event's marker; tapping a marker goes to that event's seating.
-const MAPS = { mai: ['Marriott Cancún All-Inclusive', 'maps/marriott_all_inclusive.png'],
-               jw:  ['JW Marriott Cancún', 'maps/jw_marriott.png'] };
-// our event markers: map, x %, y % of the map picture, icon, star color
+// the program card maps (stars already printed on them)
+const MAPS = { mai: ['Marriott Cancún All-Inclusive', 'program/5_master_all_inclusive_map.jpg'],
+               jw:  ['JW Marriott Cancún', 'program/4_master_jw_map.jpg'] };
+// tap spots over the printed stars: map, x %, y % of the map picture, icon, star color
+// (invisible until an event's 📍 is tapped, then that star is highlighted)
 const SPOT = {
-  'Welcome Dinner':    ['jw', 89.8, 50.5, '🌼', '#13264B'],
-  'Haldi & Holi':      ['mai', 60.5, 17.6, '🍋', '#06425A'],
-  'Sangeet':           ['mai', 51.6, 42.0, '🌈', '#352040'],
-  'Baraat':            ['mai', 50.3, 15.3, '🚘', '#005B50'],
-  'Wedding Ceremony':  ['jw', 85.2, 16.7, '☀️', '#06425A'],
-  'Wedding Lunch':     ['mai', 37.4, 49.9, '🌿', '#780B32'],
-  'Cocktail':          ['jw', 91.8, 62.7, '🥂', '#352040'],
-  'Reception':         ['mai', 10.3, 71.8, '💎', '#352040'],
-  'Farewell Breakfast':['mai', 30.5, 44.4, '☕', '#780B32'] };
+  'Welcome Dinner':    ['jw', 85.9, 48.6, '🌼', '#13264B'],
+  'Haldi & Holi':      ['mai', 50.2, 23.7, '🍋', '#06425A'],
+  'Sangeet':           ['mai', 42.3, 43.1, '🌈', '#352040'],
+  'Baraat':            ['mai', 41.1, 22.7, '🚘', '#005B50'],
+  'Wedding Ceremony':  ['jw', 84.4, 23.7, '☀️', '#06425A'],
+  'Wedding Lunch':     ['mai', 32.6, 50.1, '🌿', '#780B32'],
+  'Vidaai':            ['mai', 43.4, 69.9, '🪷', '#13264B'],
+  'Cocktail':          ['jw', 91.1, 61.9, '🥂', '#352040'],
+  'Reception':         ['mai', 12.0, 67.5, '💎', '#352040'],
+  'Farewell Breakfast':['mai', 25.9, 45.2, '☕', '#780B32'] };
 const CONTACTS = [['Jennyfer Reyes', 'Wedding Planner', '+52 984 215 8539'],
                   ['Lilly Cruz', 'Wedding Planner', '+52 998 136 0120'],
                   ['Prince Riviera', 'Transportation', '+52 998 131 9674'],
                   ['Marriott', 'Front Desk', '+52 998 881 2000'],
                   ['Christian Moreno', 'Marriott Manager', '+52 998 848 9600 ext. 6620'],
                   ['General Emergency', '', '911']];
+// the printed program cards (Invitation/Program Cards 2600x3000, shrunk to 1300 wide)
+const PROGRAM = [['program/1_master_festivities.jpg', 'Festivities & Sacred Vows'],
+                 ['program/2_new_beginnings.jpg', 'New Beginnings'],
+                 ['program/3_master_information.jpg', 'Together in Celebration'],
+                 ['program/4_master_jw_map.jpg', 'JW Marriott map'],
+                 ['program/5_master_all_inclusive_map.jpg', 'Marriott All-Inclusive map']];
 const tel = n => 'tel:' + n.replace(/ ext\. /, ',').replace(/[^\d+,]/g, '');
 document.querySelector('.hero').insertAdjacentHTML('afterend', `<nav class="topnav">
   <a href="#" data-nav="">&#127869;&#65039;<span>Seating</span></a>
   <a href="#contacts" data-nav="contacts">&#128222;<span>Contacts</span></a>
   <a href="#maps" data-nav="maps">&#128506;&#65039;<span>Maps</span></a>
-  <a href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760;<span>Website</span></a></nav>`);
+  <a href="#program" data-nav="program">&#128220;<span>Program</span></a>
+  <a href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760;<span>K&amp;Y</span></a></nav>`);
 $('f').insertAdjacentHTML('beforebegin', `
   <section class="box ginfo" id="view-contacts" hidden>
     <h2>Important Contacts</h2>
@@ -85,15 +95,20 @@ $('f').insertAdjacentHTML('beforebegin', `
       `<li><span>${who}${role ? `<small>${role}</small>` : ''}</span><a href="${tel(n)}">${n}</a></li>`).join('')}</ul>
   </section>
   <section class="box ginfo" id="view-maps" hidden>
-    ${Object.entries(MAPS).map(([k, [name, src]]) => `<h2>${name}</h2>
+    ${Object.entries(MAPS).map(([k, [name, src]]) => `<h2>${name} <a class="mapfull" href="${src}" target="_blank" rel="noopener">Full screen &#8599;</a></h2>
       <div class="mapwrap" id="map-${k}"><img class="map" src="${src}" alt="${name} map">${
         Object.entries(SPOT).filter(([, s]) => s[0] === k).map(([ev, s]) =>
           `<a class="mark" data-ev="${ev}" style="left:${s[1]}%;top:${s[2]}%;--c:${s[4]}"><b><i>${s[3]}</i></b><span>${ev}</span></a>`).join('')}</div>`).join('')}
+  </section>
+  <section class="box ginfo" id="view-program" hidden>
+    <h2>Program</h2>
+    ${PROGRAM.map(([src, alt]) => `<a class="pcard" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${alt}" loading="lazy"></a>`).join('')}
+    <p class="ptip">Tap a card to open it full screen, then pinch to zoom.</p>
   </section>`);
 function showView() {
   const h = decodeURIComponent(location.hash.slice(1)), v = h.startsWith('map') ? 'maps' : h;
   document.body.dataset.view = v;
-  ['contacts', 'maps'].forEach(x => { $('view-' + x).hidden = x !== v; });
+  ['contacts', 'maps', 'program'].forEach(x => { $('view-' + x).hidden = x !== v; });
   document.querySelectorAll('.topnav [data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
   document.querySelectorAll('.mark').forEach(m => m.classList.toggle('hl', h === 'map-' + m.dataset.ev));
   const hl = document.querySelector('.mark.hl');
@@ -143,6 +158,7 @@ function render() {
   const has = state.people.length > 0, e = Math.min(state.ev, D.events.length - 1), ev = D.events[e];
   $('evbox').hidden = $('people').hidden = $('evinfo').hidden = !has && !STAFF;
   $('gobtn').textContent = has ? '+ Add guest' : 'Find';
+  if ($('lunchnote')) $('lunchnote').hidden = has;   // the lunch note shows before any name is typed
   if (!has && !STAFF) { $('tables').innerHTML = ''; return; }
 
   $('events').innerHTML = D.events.map((x, j) =>
@@ -199,7 +215,8 @@ function render() {
       ${planSVG(L, t, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true, click: STAFF, counts: STAFF ? STAFF_COUNTS(e) : null,
         also: mine.map(x => String(x.r.t[e] || '')).filter(Boolean) })}
       ${STAFF ? staffSum(e, L) : ''}
-      ${staffHead}<${STAFF ? 'ol' : 'ul'} class="mates${STAFF ? ' staff-list' : ''}">${mates}</${STAFF ? 'ol' : 'ul'}></div>`;
+      ${staffHead}${(t === 'OG' || t === 'OB') && !STAFF ? `<p class="openmsg">Open seating on the ${t === 'OG' ? "groom's side (left)" : "bride's side (right)"} &ndash; sit anywhere there!</p>`
+        : `<${STAFF ? 'ol' : 'ul'} class="mates${STAFF ? ' staff-list' : ''}">${mates}</${STAFF ? 'ol' : 'ul'}>`}</div>`;
   document.querySelectorAll('.ttab').forEach(b => b.onclick = () => { state.tab = b.dataset.t; save(); render(); });
   if (STAFF) document.querySelectorAll('.tcard [data-t]').forEach(el => el.onclick = () => { state.tab = el.dataset.t; save(); render(); });
 }
@@ -207,6 +224,7 @@ function render() {
 // staff pages: "181 seated · 200 seats · 20 tables" (+ any table over capacity)
 // "20 tables (16 round + 2 snake)": a snake seats 20 so it counts as 2 tables
 function tableCount(L, n) {
+  if (L.open) return `<b>open</b> seating`;
   if (isRowSpot(L.L[0] || L.R[0])) return `<b>${n}</b> rows`;
   const SHORT = { Serpentine: 'snake', Round: 'round', Rectangular: 'long', Square: 'square' }, by = {};
   let eq = 0;

@@ -70,6 +70,12 @@ def main():
             layout[ev]["L" if str(s).lower().startswith("l") else "R"].append(t)
             layout[ev]["type"][t] = typ or "Round"
             layout[ev]["seats"][t] = int(seats or 10)
+    # how the plan is drawn (floor.js): open seating, or a small circle in the middle
+    for ev in gather_guests.OPEN_EVENTS:
+        if ev in layout:
+            layout[ev]["open"] = True
+    if "Sangeet" in layout:
+        layout["Sangeet"]["center"] = "circle"
 
     # Moments (dance / speech times): moments.xlsx, one row per withjoy tag,
     # e.g.  Dance Set 1 | Sangeet | 8:15 PM | Your dance - come to the dance floor
@@ -109,7 +115,7 @@ def main():
         for j in range(len(events)):
             t = a["t"][j]
             mates = sorted(b["n"] for b in admin if t and b["t"][j] == t)
-            rosters.append(lock(json.dumps(mates), k) if t else "")
+            rosters.append(lock(json.dumps(mates), k) if t and t not in gather_guests.OPEN else "")   # open seating: no list
         people.setdefault(k, []).append(
             {"g": a["g"], "p": lock(json.dumps(a["p"]), k) if a["p"] else "",   # Party, locked like the rosters
              "t": a["t"], "m": rosters, "x": a["x"], "d": a["d"]})

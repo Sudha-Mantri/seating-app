@@ -29,31 +29,18 @@ function floorSVG(layout, highlight, opts) {
   const cream = opts.dark ? '#0D4C62' : '#FAF2DB', ink = opts.dark ? '#E9D9A6' : '#8a7448';
   const hi = opts.dark ? gold : teal, hiText = opts.dark ? '#06425A' : gold;
   const L = layout.L || [], R = layout.R || [];
-  // Place tables 3 per row on each side, front to back (col 0 = next to the
-  // dance floor). A snake (serpentine) table runs alongside the dance floor,
-  // parallel to it, so it takes the inner column for 2 rows.
-  const typeOf = t => String((layout.type || {})[t] || 'Round').toLowerCase();
-  const place = list => {
-    const used = new Set(), out = [], key = (r, c) => r + ',' + c;
-    list.filter(t => typeOf(t) === 'serpentine').forEach(t => {
-      let r = 0;
-      while (used.has(key(r, 0)) || used.has(key(r + 1, 0))) r++;
-      used.add(key(r, 0)); used.add(key(r + 1, 0));
-      out.push({ t, row: r + .5, col: 0 });
-    });
-    let i = 0;
-    list.filter(t => typeOf(t) !== 'serpentine').forEach(t => {
-      while (used.has(key(Math.floor(i / 3), i % 3))) i++;
-      used.add(key(Math.floor(i / 3), i % 3));
-      out.push({ t, row: Math.floor(i / 3), col: i % 3 }); i++;
-    });
-    const rows = Math.max(0, ...[...used].map(k => +k.split(',')[0])) + 1;
-    return { out, rows };
-  };
+  // Seating_Plan.png (12/27): groom's tables on the left (L), bride's on the
+  // right (R). Each side goes in columns of 3, top to bottom; the first column
+  // is next to the middle (2-4-6 | 3-5-7), the next one further out.
+  const place = list => ({ out: list.map((t, i) => ({ t, row: i % 3, col: Math.floor(i / 3) })),
+                           rows: Math.min(3, list.length) || 1, cols: Math.ceil(list.length / 3) || 1 });
   const PL = place(L), PR = place(R);
-  const rows = Math.max(PL.rows, PR.rows, 1);
-  const W = 356, top = 98, gap = 70, H = top + (rows - 1) * gap + 70;
-  const xsL = [133, 81, 29], xsR = [223, 275, 327];
+  const rows = Math.max(PL.rows, PR.rows, 1), cols = Math.max(PL.cols, PR.cols, 1);
+  const step = 56, mid = 40;   // column spacing; half of the empty middle
+  const W = opts.plain ? 356 : Math.max(356, 2 * (mid + 30 + (cols - 1) * step + 30)), CX = W / 2;
+  const top = 120, gap = 64, H = top + (rows - 1) * gap + 50;
+  const xsL = [...Array(cols)].map((_, c) => CX - mid - 28 - c * step);
+  const xsR = [...Array(cols)].map((_, c) => CX + mid + 28 + c * step);
   const uid = 'f' + Math.random().toString(36).slice(2, 7);
   const fx = n => n.toFixed(1);
 
@@ -65,16 +52,16 @@ function floorSVG(layout, highlight, opts) {
     <filter id="${uid}s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#5a4a2a" flood-opacity=".28"/></filter>
   </defs>
   <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="${cream}"/>
-  <rect x="98" y="6" width="160" height="50" rx="9" fill="${teal}" stroke="${opts.dark ? gold : teal}"/>
-  <text x="178" y="22" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="${gold}" letter-spacing="2">\u2726 STAGE \u2726</text>`;
-  s += coupleTable(178, 40, highlight, opts);
-
-  // dance floor: glossy white square, gold circle in the centre, gold rays (decor v6)
-  const dfY = 66, dfH = H - 104, cx = 178, cy = dfY + dfH / 2;
-  s += `<rect x="160" y="${dfY}" width="36" height="${dfH}" rx="6" fill="url(#${uid}d)" stroke="${deep}" stroke-width="1.2" filter="url(#${uid}s)"/>`;
-  s += `<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="${deep}" stroke-width=".8"/>
-  <circle cx="${cx}" cy="${cy}" r="6" fill="${gold}" stroke="${deep}" stroke-width=".8"/>
-  <text x="${cx}" y="${dfY + 15}" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" fill="#8a7448">Dance</text><text x="${cx}" y="${dfY + 25}" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" fill="#8a7448">floor</text>`;
+  <rect x="${CX - 80}" y="6" width="160" height="56" rx="9" fill="${teal}" stroke="${opts.dark ? gold : teal}"/>
+  <text x="${CX}" y="21" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}" letter-spacing="2">\u2726 STAGE \u2726</text>
+  <text x="${CX - 30}" y="${opts.plain ? 0 : 34}" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Groom</text>
+  <text x="${CX + 30}" y="${opts.plain ? 0 : 34}" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Bride</text>
+  <text x="${xsL[0] - (cols - 1) * step / 2}" y="84" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Groom's guests</text>
+  <text x="${xsR[0] + (cols - 1) * step / 2}" y="84" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Bride's guests</text>`;
+  s += coupleTable(CX, 46, highlight, opts);
+  // Sangeet: a small circle in the middle (the dance floor), nothing else in between
+  if (layout.center === 'circle')
+    s += `<circle cx="${CX}" cy="${top + (rows - 1) * gap / 2}" r="22" fill="none" stroke="${deep}" stroke-width="1.4"/>`;
 
   // a chair: little rounded seat with a backrest, turned to face the table
   const chair = (x, y, ang, me, empty, r) => {
@@ -99,7 +86,7 @@ function floorSVG(layout, highlight, opts) {
     const cloth = me ? hi : '#fff', edge = me ? hi : deep, sw = me ? 1.5 : 1;
     let shape;
     if (t === 'rectangular') {
-      const per = Math.ceil(total / 2), h = 40;
+      const per = Math.ceil(total / 2), h = 46;
       for (let i = 0; i < per; i++) {
         const yy = y - h / 2 + h * (i + .5) / per;
         seats.push([x - 14, yy, 0], [x + 14, yy, Math.PI]);
@@ -265,15 +252,87 @@ const NO_STAGE = { 'Wedding Lunch': true };
 /** what the rows face, per event */
 const STAGE = { 'Haldi & Holi': 'PERGOLA', 'Wedding Ceremony': 'MANDAP' };
 
-/** planSVG: ceremony rows or meal tables, whichever this event uses. */
+/**
+ * openSVG: open-seating events (Haldi, ceremony, lunch). The couple at the
+ * top, the two reserved family areas right next to them (groom's left,
+ * bride's right), and the open seating behind. highlight: 'RG' | 'RB' | 'OG' | 'OB'.
+ */
+function openSVG(layout, highlight, opts) {
+  opts = opts || {};
+  const gold = '#FFE591', deep = '#c9a24f', teal = opts.accent || '#06425A';
+  const cream = opts.dark ? '#0D4C62' : '#FAF2DB', ink = opts.dark ? '#E9D9A6' : '#8a7448';
+  const on = t => String(highlight) === t || (opts.also || []).includes(t);
+  const click = t => opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
+  const word = opts.stage || (opts.plain ? 'HANA' : 'STAGE');
+  const area = (t, x, y, w, h, l1, l2) => `<g ${click(t)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"
+      fill="${on(t) ? gold : 'transparent'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1.2}"${t[0] === 'O' ? ' stroke-dasharray="5 4"' : ''}/>
+    <text x="${x + w / 2}" y="${y + h / 2 - 3}" text-anchor="middle" font-family="Georgia,serif" font-size="${on(t) ? 13 : 12}" font-weight="700" fill="${on(t) ? teal : ink}">${l1}</text>
+    <text x="${x + w / 2}" y="${y + h / 2 + 13}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="${on(t) ? teal : ink}">${l2}</text></g>`;
+  return `<svg viewBox="0 0 356 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+  <rect x="0" y="0" width="356" height="250" rx="14" fill="${cream}"/>
+  <rect x="118" y="6" width="120" height="56" rx="9" fill="${teal}" stroke="${opts.dark ? gold : teal}"/>
+  <text x="178" y="21" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}" letter-spacing="2">${word}</text>
+  <text x="148" y="34" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Groom</text>
+  <text x="208" y="34" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Bride</text>
+  ${coupleTable(178, 46, highlight, opts)}
+  ${area('RG', 12, 72, 154, 62, "Groom's family", 'Reserved')}
+  ${area('RB', 190, 72, 154, 62, "Bride's family", 'Reserved')}
+  ${area('OG', 12, 146, 154, 92, 'Open seating', "Groom's side")}
+  ${area('OB', 190, 146, 154, 92, 'Open seating', "Bride's side")}
+</svg>`;
+}
+
+/**
+ * lunchSVG: Wedding Lunch at the round restaurant (Hana). Round tables with
+ * no numbers: the couple in the middle, the two reserved family tables next
+ * to them, every other table open - the left half is the groom's side, the
+ * right half the bride's. The guest's group lights up.
+ */
+function lunchSVG(layout, highlight, opts) {
+  opts = opts || {};
+  const gold = '#FFE591', deep = '#c9a24f', teal = opts.accent || '#06425A';
+  const cream = opts.dark ? '#0D4C62' : '#FAF2DB', ink = opts.dark ? '#E9D9A6' : '#8a7448';
+  const on = t => String(highlight) === t || (opts.also || []).includes(t);
+  const click = t => opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
+  const C = 178, fx = n => n.toFixed(1);
+  const tbl = (x, y, t) => `<circle ${click(t)} cx="${fx(x)}" cy="${fx(y)}" r="14" fill="${on(t) ? gold : '#fff'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1}"/>`;
+  let s = `<svg viewBox="0 0 356 376" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+  <rect x="0" y="0" width="356" height="376" rx="14" fill="${cream}"/>
+  <text x="70" y="22" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${ink}">Groom's side</text>
+  <text x="286" y="22" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${ink}">Bride's side</text>
+  <circle cx="${C}" cy="${C + 8}" r="99" fill="${opts.dark ? '#0A3F52' : '#f3e9cf'}" stroke="${deep}" stroke-width="2"/>
+  <text x="${C}" y="${C - 70}" text-anchor="middle" font-family="Georgia,serif" font-size="12" letter-spacing="2" fill="${ink}">HANA</text>
+  <line x1="${C}" y1="34" x2="${C}" y2="${C - 84}" stroke="${deep}" stroke-dasharray="3 4"/><line x1="${C}" y1="${C + 112}" x2="${C}" y2="352" stroke="${deep}" stroke-dasharray="3 4"/>
+  ${coupleTable(C, C + 8, highlight, opts)}`;
+  // the reserved family tables, right next to the couple
+  [['RG', C - 52, "Groom's", 'family'], ['RB', C + 52, "Bride's", 'family']].forEach(([t, x, a, b]) => {
+    s += `<g ${click(t)}><rect x="${x - 40}" y="${C - 56}" width="80" height="40" rx="9" fill="${on(t) ? gold : '#fff'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1}"/>
+      <text x="${x}" y="${C - 39}" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="${teal}">${a} ${b}</text>
+      <text x="${x}" y="${C - 25}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" fill="${teal}">Reserved</text></g>`;
+  });
+  // open tables inside (below the couple) and in a ring outside
+  [[C - 60, C + 56, 'OG'], [C - 22, C + 82, 'OG'], [C + 22, C + 82, 'OB'], [C + 60, C + 56, 'OB']].forEach(([x, y, t]) => { s += tbl(x, y, t); });
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / 14, x = C + 138 * Math.cos(a), y = C + 8 + 138 * Math.sin(a);
+    s += tbl(x, y, x < C ? 'OG' : 'OB');
+  }
+  const lab = (x, t, txt) => `<text x="${x}" y="368" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${on(t) ? 11 : 10}" font-weight="${on(t) ? 700 : 400}" fill="${ink}">${txt}</text>`;
+  return s + lab(90, 'OG', "Open seating · groom's side") + lab(266, 'OB', "Open seating · bride's side") + `</svg>`;
+}
+
+/** planSVG: open seating, ceremony rows or meal tables, whichever this event uses. */
 function planSVG(layout, highlight, opts) {
+  if (layout.open && (opts || {}).plain) return lunchSVG(layout, highlight, opts);
+  if (layout.open) return openSVG(layout, highlight, opts);
   const isRows = Object.values(layout.type || {}).some(t => String(t).toLowerCase() === 'row');
   return isRows ? ceremonySVG(layout, highlight, opts) : floorSVG(layout, highlight, opts);
 }
 /** spot label helpers shared by the pages */
 const isRowSpot = t => /^[LR]\d+$/.test(String(t));
-const spotName = t => String(t) === '1' ? "Table 1 (couple)" : isRowSpot(t) ? (String(t)[0] === 'L' ? 'Left ' : 'Right ') + String(t).slice(1) : 'Table ' + t;
-const spotSide = (layout, t) => String(t) === '1' ? 'Bride and groom, on the stage' : isRowSpot(t)
+const OPEN_NAME = { RG: "Reserved · Groom's family", RB: "Reserved · Bride's family",
+                    OG: "Open seating · Groom's side", OB: "Open seating · Bride's side" };
+const spotName = t => OPEN_NAME[t] ? OPEN_NAME[t] : String(t) === '1' ? "Table 1 (couple)" : isRowSpot(t) ? (String(t)[0] === 'L' ? 'Left ' : 'Right ') + String(t).slice(1) : 'Table ' + t;
+const spotSide = (layout, t) => t === 'OG' ? 'left, sit anywhere' : t === 'OB' ? 'right, sit anywhere' : OPEN_NAME[t] ? 'next to the couple' : String(t) === '1' ? 'Bride and groom, on the stage' : isRowSpot(t)
   ? (String(t)[0] === 'L' ? 'Left side' : 'Right side')
-  : ((layout.type || {})[t] || 'Round') + ' table · ' + ((layout.L || []).includes(String(t)) ? 'left' : 'right') + ' of the dance floor';
+  : ((layout.type || {})[t] || 'Round') + ' table · ' + ((layout.L || []).includes(String(t)) ? "groom's side (left)" : "bride's side (right)");
 const spotSort = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
