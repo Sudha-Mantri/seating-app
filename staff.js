@@ -59,7 +59,7 @@
   window.STAFF_TAGS = n => tags[n] || '';
   window.STAFF_COUNTS = e => { const c = {}; A.guests.forEach(g => { const t = g.t[e]; if (t) c[t] = (c[t] || 0) + 1; }); return c; };
   const isRowEv = e => Object.values(A.layout[A.events[e]].type || {}).some(x => String(x).toLowerCase() === 'row');
-  window.STAFF_NOTABLE = e => isRowEv(e) ? [] : A.guests.filter(g => !g.t[e]).map(g => g.key);
+  window.STAFF_NOTABLE = e => isRowEv(e) ? [] : A.guests.filter(g => !g.t[e] && !g.t.includes('1')).map(g => g.key);   // the couple: at the pergola / mandap
 
   // ✏️ -> dropdown: "— No table" + every table / row with its count; full ones greyed out
   window.STAFF_PICKER = (key, e) => {

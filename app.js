@@ -206,12 +206,15 @@ function render() {
   // several dances share that one line, so rows never grow and nothing shifts
   const dances = r => {
     const here = (r.d || []).filter(d => d[0] === e || d[0] === -1).map(d => esc(d[1]));
-    return here.length ? `<span class="dset">💃 ${here.join(' · ')}</span>` : '';
+    const bits = [(r.ph || []).length ? `📸 Photo group: ${r.ph.join(', ')}` : '', here.length ? `💃 ${here.join(' · ')}` : ''].filter(Boolean);
+    return bits.length ? `<span class="dset">${bits.join(' · ')}</span>` : '';
   };
+  // the couple have no spot at Haldi / the ceremony: show them at the pergola / mandap ('1' = couple)
+  const spotOf = r => r.t[e] || (STAGE[ev] && (r.t || []).includes('1') ? '1' : (STAGE[ev] && !STAFF ? '1' : ''));
   // Added guests (under the name fields), with their table for this event
   const mine = state.people.map((p, idx) => ({ p, idx, r: rec(p) })).filter(x => x.r);
   $('people').innerHTML = mine.map(({ p, idx, r }) =>
-    `<li class="${r.t[e] && String(r.t[e]) === String(state.tab) ? 'sel' : ''}" data-t="${esc(r.t[e] || '')}"><span>${esc(p.name)}${(r.ph || []).length ? ` <small class="photo">📸 Photo group: ${r.ph.join(', ')}</small>` : ''}${dances(r)}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
+    `<li class="${spotOf(r) && String(spotOf(r)) === String(state.tab) ? 'sel' : ''}" data-t="${esc(spotOf(r))}"><span>${esc(p.name)}${dances(r)}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
       ${STAFF ? `<button type="button" class="pen" data-n="${esc(r.key || p.name)}" title="Change table">✏️</button>` : ''}<button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
       `<div class="moment">⭐ <b>${esc(m[1])}</b> ${esc(m[2])}</div>`).join('')}</li>`).join('');
   document.querySelectorAll('.x').forEach(b => b.onclick = e2 => { e2.stopPropagation(); state.people.splice(+b.dataset.r, 1); save(); render(); });
@@ -221,7 +224,6 @@ function render() {
   // One card per table my people sit at
   const byTable = {};
   // the couple have no spot at Haldi / the ceremony: show them at the pergola / mandap ('1' = couple)
-  const spotOf = r => r.t[e] || (STAGE[ev] && !STAFF ? '1' : '');
   mine.forEach(({ p, r }) => { const t = spotOf(r); if (t) (byTable[t] = byTable[t] || { names: new Set(), mates: [] }).names.add(p.name.toLowerCase()); });
   mine.forEach(({ p, r }) => { const t = spotOf(r); if (t && !byTable[t].mates.length) byTable[t].mates = STAFF ? STAFF_MATES(e, t) || [] : (r.m[e] ? unlock(r.m[e], p.k) : []); });
   const L = D.layout[ev];

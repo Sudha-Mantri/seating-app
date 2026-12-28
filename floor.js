@@ -47,9 +47,9 @@ function floorSVG(layout, highlight, opts) {
                            rows: Math.min(3, list.length) || 1, cols: Math.ceil(list.length / 3) || 1 });
   const PL = place(L), PR = place(R);
   const rows = Math.max(PL.rows, PR.rows, 1), cols = Math.max(PL.cols, PR.cols, 1);
-  const step = 56, mid = 40;   // column spacing; half of the empty middle
-  const W = opts.plain ? 356 : Math.max(356, 2 * (mid + 30 + (cols - 1) * step + 30)), CX = W / 2;
-  const top = 120, gap = 64, H = top + (rows - 1) * gap + 50;
+  const step = 52, mid = 34;   // column spacing; half of the empty middle (tight, so the plan draws bigger)
+  const W = opts.plain ? 356 : Math.max(356, 2 * (mid + 30 + (cols - 1) * step + 26)), CX = W / 2;
+  const top = 146, gap = 64, H = top + (rows - 1) * gap + 50;
   const xsL = [...Array(cols)].map((_, c) => CX - mid - 28 - c * step);
   const xsR = [...Array(cols)].map((_, c) => CX + mid + 28 + c * step);
   const uid = 'f' + Math.random().toString(36).slice(2, 7);
@@ -65,13 +65,13 @@ function floorSVG(layout, highlight, opts) {
     <filter id="${uid}s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#5a4a2a" flood-opacity=".28"/></filter>
   </defs>
   <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="${cream}"/>
-  <rect x="${CX - 80}" y="6" width="160" height="56" rx="9" fill="${teal}" stroke="${opts.dark ? gold : teal}"/>
-  <text x="${CX}" y="21" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}" letter-spacing="2">\u2726 STAGE \u2726</text>
-  <text x="${CX - 30}" y="${opts.plain ? 0 : 34}" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Groom</text>
-  <text x="${CX + 30}" y="${opts.plain ? 0 : 34}" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Bride</text>
-  <text x="${xsL[0] - (cols - 1) * step / 2}" y="84" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Groom's guests</text>
-  <text x="${xsR[0] + (cols - 1) * step / 2}" y="84" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Bride's guests</text>`;
-  s += coupleTable(CX, 46, highlight, opts);
+  ${String(highlight) === '1' ? boxPulse(CX - 83, 6, 166, 78) : ''}<rect x="${CX - 83}" y="6" width="166" height="78" rx="12" fill="${teal}" stroke="${opts.dark ? gold : teal}" stroke-width="${String(highlight) === '1' ? 3 : 1}"/>
+  <text x="${CX}" y="24" text-anchor="middle" font-family="Georgia,serif" font-size="15" fill="${gold}" letter-spacing="2">\u2726 STAGE \u2726</text>
+  <text x="${CX - 41}" y="${opts.plain ? 0 : 47}" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}">Groom</text>
+  <text x="${CX + 41}" y="${opts.plain ? 0 : 47}" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}">Bride</text>
+  <text x="${xsL[0] - (cols - 1) * step / 2}" y="108" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Groom's guests</text>
+  <text x="${xsR[0] + (cols - 1) * step / 2}" y="108" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${ink}">Bride's guests</text>`;
+  s += `<g transform="translate(${CX} 64) scale(1.38) translate(${-CX} -64)">${coupleTable(CX, 64, highlight, opts)}</g>`;   // x1.38 = same size on screen as Haldi / Welcome (492 vs 356 wide)
   // Sangeet: a small circle in the middle (the dance floor), nothing else in between
   if (layout.center === 'circle')
     s += `<circle cx="${CX}" cy="${top + (rows - 1) * gap / 2}" r="22" fill="none" stroke="${deep}" stroke-width="1.4"/>`;

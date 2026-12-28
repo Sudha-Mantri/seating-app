@@ -259,10 +259,6 @@ body[data-view="photos"] main > :not(.hero):not(.topnav):not(#view-photos) { dis
 .ttab, .ttab.on { font-weight: 700; }
 .people li.sel { padding-left: 2px; }
 .people li { padding-left: 2px; border-radius: 8px; }
-/* all tab panes share one grid cell: the card keeps the tallest pane's height */
-.tpanes { display: grid; }
-.tpane { grid-area: 1 / 1; visibility: hidden; }
-.tpane.on { visibility: visible; }
 /* always keep room for the scrollbar, so short pages (Contacts) and long ones
    (Maps, Events, Guide) are exactly the same width - nothing shifts between tabs */
 html, body.guest main { scrollbar-gutter: stable; }
@@ -311,3 +307,8 @@ html, body.guest main { scrollbar-gutter: stable; }
   border-bottom: 1px solid rgba(255,255,255,.08); font-size: 15px; }
 .photos .pgrp .people li:last-child { border-bottom: 0; }
 .photos .people li { height: auto; min-height: 0; padding: 4px 2px; }
+
+/* the card fits the tab that is open: only that pane takes space (plans are all the same size) */
+.tpanes { display: block; }
+.tpane { display: none; }
+.tpane.on { display: block; }
