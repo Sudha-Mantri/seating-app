@@ -103,7 +103,9 @@ def main():
             shown = (shown + " · " if shown else "") + dance   # admin search finds dance sets
         dances = [[dance_event(d.strip(), events), d.strip()] for d in dance.split(",") if d.strip()]
         party = str(r[party_col] or "").strip()   # exactly as withjoy has it, incl. person-invitee-… ids
-        admin.append({"n": name, "g": shown, "p": party, "t": tables, "x": mine, "d": dances})
+        # withjoy "Photo N" tags = the photo group(s) this guest is in (ceremony)
+        photo = sorted({int(m.group(1)) for x in tag_list for m in [re.fullmatch(r"Photo\s*(\d+)", x, re.I)] if m})
+        admin.append({"n": name, "g": shown, "p": party, "t": tables, "x": mine, "d": dances, "ph": photo})
         keys.append(norm(first, last))
 
     # Tablemates: for each guest and event, the full names at their table,
@@ -118,7 +120,7 @@ def main():
             rosters.append(lock(json.dumps(mates), k) if t and t not in gather_guests.OPEN else "")   # open seating: no list
         people.setdefault(k, []).append(
             {"g": a["g"], "p": lock(json.dumps(a["p"]), k) if a["p"] else "",   # Party, locked like the rosters
-             "t": a["t"], "m": rosters, "x": a["x"], "d": a["d"]})
+             "t": a["t"], "m": rosters, "x": a["x"], "d": a["d"], "ph": a["ph"]})
 
     # data.js = events + table plans only, NO guests. Each guest is a separate
     # small file g/<code>.js; a phone downloads only the files for the names
@@ -139,7 +141,7 @@ def main():
     (HERE / "admin_data.js").write_text("window.ADMIN=" + json.dumps(adm, separators=(",", ":")) + ";\n")
     # planner view: first names only, no last names, no groups
     plan = {"events": events, "layout": layout,
-            "guests": [{"n": a["n"].split(" ")[0], "g": "", "t": a["t"], "x": a["x"], "d": a["d"]} for a in admin]}
+            "guests": [{"n": a["n"].split(" ")[0], "g": "", "t": a["t"], "x": a["x"], "d": a["d"], "ph": a["ph"]} for a in admin]}
     (HERE / "planner_data.js").write_text("window.ADMIN=" + json.dumps(plan, separators=(",", ":")) + ";\n")
     print(f"{len(moments)} moments, {sum(1 for a in admin if a['x'])} guests with a moment")
     print(f"{len(admin)} guests, {len(events)} events -> data.js + g/ ({sum(len(v) for v in people.values())} guest files, public), "

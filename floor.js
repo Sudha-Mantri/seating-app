@@ -22,6 +22,17 @@
  *                opts.counts: {table: people} -> empty chairs show (admin)
  *                opts.click:  true -> tables get data-t for click handling
  */
+/** soft gold glow + a pulsing ring behind the guest's own table */
+const pulse = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFE591" opacity=".6"/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#FFF6C8" stroke-width="2.5"/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#FFE591" stroke-width="4">
+    <animate attributeName="r" values="${r};${r * 1.35};${r}" dur="1.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0;1" dur="1.4s" repeatCount="indefinite"/></circle>`;
+
+/** pulsing gold outline around a highlighted box (reserved / open seating areas) */
+const boxPulse = (x, y, w, h) => `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="13" fill="none" stroke="#FFE591" stroke-width="4">
+    <animate attributeName="opacity" values="1;.1;1" dur="1.4s" repeatCount="indefinite"/></rect>`;
+
 function floorSVG(layout, highlight, opts) {
   opts = opts || {};
   const gold = '#FFE591', deep = '#c9a24f', teal = opts.accent || '#06425A';
@@ -42,6 +53,8 @@ function floorSVG(layout, highlight, opts) {
   const xsL = [...Array(cols)].map((_, c) => CX - mid - 28 - c * step);
   const xsR = [...Array(cols)].map((_, c) => CX + mid + 28 + c * step);
   const uid = 'f' + Math.random().toString(36).slice(2, 7);
+  // guest page: once a table is highlighted, the other tables fade so it stands out
+  const fade = opts.dark && highlight != null && !opts.counts, FADE = '#2E6A7E', fadeInk = '#E9D9A6';
   const fx = n => n.toFixed(1);
 
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
@@ -83,7 +96,7 @@ function floorSVG(layout, highlight, opts) {
   // chair positions + table shape for each type
   function table(type, x, y, total, me) {
     const t = (type || 'round').toLowerCase(), seats = [];
-    const cloth = me ? hi : '#fff', edge = me ? hi : deep, sw = me ? 1.5 : 1;
+    const cloth = me ? hi : fade ? FADE : '#fff', edge = me ? '#FFF6C8' : deep, sw = me ? 2 : 1;
     let shape;
     if (t === 'rectangular') {
       const per = Math.ceil(total / 2), h = 46;
@@ -91,7 +104,7 @@ function floorSVG(layout, highlight, opts) {
         const yy = y - h / 2 + h * (i + .5) / per;
         seats.push([x - 14, yy, 0], [x + 14, yy, Math.PI]);
       }
-      shape = `<rect x="${x - 8}" y="${y - h / 2 - 2}" width="16" height="${h + 4}" rx="2.5" fill="${me ? hi : '#fbf6ea'}" stroke="${edge}" stroke-width="${sw}"/>`;
+      shape = `<rect x="${x - 8}" y="${y - h / 2 - 2}" width="16" height="${h + 4}" rx="2.5" fill="${me ? hi : fade ? FADE : '#fbf6ea'}" stroke="${edge}" stroke-width="${sw}"/>`;
     } else if (t === 'serpentine') {
       // long smooth S-wave running front-to-back, beside the dance floor; chairs on both sides
       const per = Math.ceil(total / 2), h = 118, amp = 5;
@@ -152,10 +165,11 @@ function floorSVG(layout, highlight, opts) {
       const total = (layout.seats || {})[t] || 10, n = opts.counts ? (opts.counts[t] || 0) : total;
       const click = opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
       const { seats, shape } = table('Round', x, y, total, me);
+      if (me) p += pulse(fx(x), fx(y), 32);
       p += `<g ${click}>`;
       seats.forEach(([sx, sy, ang, rr], i) => { p += chair(sx, sy, ang, me, opts.counts && i >= n, rr); });
       p += shape + `</g>` + (also ? `<circle cx="${fx(x)}" cy="${fx(y)}" r="11" fill="${gold}" stroke="${deep}" stroke-width="1.2"/>` : '') + `<text ${click} x="${fx(x)}" y="${fx(y + (me ? 5 : 4))}" text-anchor="middle" font-family="Georgia,serif"
-        font-size="${me ? 15 : 12}" font-weight="${me ? 700 : 500}" fill="${me ? hiText : teal}">${t}</text>`;
+        font-size="${me ? 15 : 12}" font-weight="${me ? 700 : 500}" fill="${me ? hiText : fade ? fadeInk : teal}">${t}</text>`;
     });
     return p + `</svg>`;
   }
@@ -168,12 +182,13 @@ function floorSVG(layout, highlight, opts) {
     const n = opts.counts ? (opts.counts[t] || 0) : total;
     const click = opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
     const { seats, shape } = table(type, x, y, total, me);
+    if (me) s += pulse(x, y, 34);
     s += `<g ${click}>`;
     seats.forEach(([sx, sy, ang, r], i) => { s += chair(sx, sy, ang, me, opts.counts && i >= n, r); });
     s += shape + `</g>`;
     if (also) s += `<circle cx="${x}" cy="${y}" r="11" fill="${gold}" stroke="${deep}" stroke-width="1.2"/>`;
     s += `<text ${click} x="${x}" y="${y + (me ? 5 : 4)}" text-anchor="middle" font-family="Georgia,serif" font-size="${me ? 15 : 12}"
-      font-weight="${me || also ? 700 : 500}" fill="${me ? hiText : teal}">${t}</text>`;
+      font-weight="${me || also ? 700 : 500}" fill="${me ? hiText : fade ? fadeInk : teal}">${t}</text>`;
   });
   draw(PL, xsL);
   draw(PR, xsR);
@@ -237,7 +252,7 @@ function ceremonySVG(layout, highlight, opts) {
 function coupleTable(x, y, highlight, opts) {
   const me = String(highlight) === '1' || (opts && (opts.also || []).includes('1')), gold = '#FFE591', deep = '#c9a24f';
   const click = opts && opts.click ? `data-t="1" style="cursor:pointer"` : '';
-  return `<g ${click}>${me ? `<rect x="${x - 30}" y="${y - 15}" width="60" height="28" rx="8" fill="${gold}" opacity=".35"/>` : ''}
+  return `<g ${click}>${me ? pulse(x, y - 2, 26) : ''}
     <circle cx="${x - 7}" cy="${y - 8}" r="3.6" fill="${me ? '#fff' : '#dcc89a'}"/><circle cx="${x + 7}" cy="${y - 8}" r="3.6" fill="${me ? '#fff' : '#dcc89a'}"/>
     <rect x="${x - 20}" y="${y - 4}" width="40" height="10" rx="3" fill="${me ? gold : '#fff'}" stroke="${deep}" stroke-width="${me ? 1.5 : 1}"/>
     <text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="8" fill="#B23A48">\u2665</text></g>`;
@@ -264,9 +279,9 @@ function openSVG(layout, highlight, opts) {
   const on = t => String(highlight) === t || (opts.also || []).includes(t);
   const click = t => opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
   const word = opts.stage || (opts.plain ? 'HANA' : 'STAGE');
-  const area = (t, x, y, w, h, l1, l2) => `<g ${click(t)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"
+  const area = (t, x, y, w, h, l1, l2) => `<g ${click(t)}>${on(t) ? boxPulse(x, y, w, h) : ''}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"
       fill="${on(t) ? gold : 'transparent'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1.2}"${t[0] === 'O' ? ' stroke-dasharray="5 4"' : ''}/>
-    <text x="${x + w / 2}" y="${y + h / 2 - 3}" text-anchor="middle" font-family="Georgia,serif" font-size="${on(t) ? 13 : 12}" font-weight="700" fill="${on(t) ? teal : ink}">${l1}</text>
+    <text x="${x + w / 2}" y="${y + h / 2 - 3}" text-anchor="middle" font-family="Georgia,serif" font-size="12.5" font-weight="700" fill="${on(t) ? teal : ink}">${l1}</text>
     <text x="${x + w / 2}" y="${y + h / 2 + 13}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="${on(t) ? teal : ink}">${l2}</text></g>`;
   return `<svg viewBox="0 0 356 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
   <rect x="0" y="0" width="356" height="250" rx="14" fill="${cream}"/>
@@ -295,7 +310,10 @@ function lunchSVG(layout, highlight, opts) {
   const on = t => String(highlight) === t || (opts.also || []).includes(t);
   const click = t => opts.click ? `data-t="${t}" style="cursor:pointer"` : '';
   const C = 178, fx = n => n.toFixed(1);
-  const tbl = (x, y, t) => `<circle ${click(t)} cx="${fx(x)}" cy="${fx(y)}" r="14" fill="${on(t) ? gold : '#fff'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1}"/>`;
+  // once something is highlighted, the other tables fade so the guest's area stands out
+  const dim = highlight != null && opts.dark ? '#2E6A7E' : '#fff', dimInk = highlight != null && opts.dark ? ink : teal;
+  const tbl = (x, y, t) => (on(t) ? `<circle cx="${fx(x)}" cy="${fx(y)}" r="20" fill="${gold}" opacity=".35"><animate attributeName="r" values="17;22;17" dur="1.4s" repeatCount="indefinite"/></circle>` : '') +
+    `<circle ${click(t)} cx="${fx(x)}" cy="${fx(y)}" r="14" fill="${on(t) ? gold : dim}" stroke="${on(t) ? '#FFF6C8' : deep}" stroke-width="${on(t) ? 2.5 : 1}"/>`;
   let s = `<svg viewBox="0 0 356 376" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
   <rect x="0" y="0" width="356" height="376" rx="14" fill="${cream}"/>
   <text x="70" y="22" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${ink}">Groom's side</text>
@@ -306,9 +324,9 @@ function lunchSVG(layout, highlight, opts) {
   ${coupleTable(C, C + 8, highlight, opts)}`;
   // the reserved family tables, right next to the couple
   [['RG', C - 52, "Groom's", 'family'], ['RB', C + 52, "Bride's", 'family']].forEach(([t, x, a, b]) => {
-    s += `<g ${click(t)}><rect x="${x - 40}" y="${C - 56}" width="80" height="40" rx="9" fill="${on(t) ? gold : '#fff'}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1}"/>
-      <text x="${x}" y="${C - 39}" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="${teal}">${a} ${b}</text>
-      <text x="${x}" y="${C - 25}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" fill="${teal}">Reserved</text></g>`;
+    s += `<g ${click(t)}>${on(t) ? boxPulse(x - 40, C - 56, 80, 40) : ''}<rect x="${x - 40}" y="${C - 56}" width="80" height="40" rx="9" fill="${on(t) ? gold : dim}" stroke="${deep}" stroke-width="${on(t) ? 2 : 1}"/>
+      <text x="${x}" y="${C - 39}" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="${on(t) ? teal : dimInk}">${a} ${b}</text>
+      <text x="${x}" y="${C - 25}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" fill="${on(t) ? teal : dimInk}">Reserved</text></g>`;
   });
   // open tables inside (below the couple) and in a ring outside
   [[C - 60, C + 56, 'OG'], [C - 22, C + 82, 'OG'], [C + 22, C + 82, 'OB'], [C + 60, C + 56, 'OB']].forEach(([x, y, t]) => { s += tbl(x, y, t); });
@@ -316,7 +334,7 @@ function lunchSVG(layout, highlight, opts) {
     const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / 14, x = C + 138 * Math.cos(a), y = C + 8 + 138 * Math.sin(a);
     s += tbl(x, y, x < C ? 'OG' : 'OB');
   }
-  const lab = (x, t, txt) => `<text x="${x}" y="368" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${on(t) ? 11 : 10}" font-weight="${on(t) ? 700 : 400}" fill="${ink}">${txt}</text>`;
+  const lab = (x, t, txt) => `<text x="${x}" y="368" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" font-weight="${on(t) ? 700 : 400}" fill="${on(t) ? '#FFE591' : ink}">${txt}</text>`;
   return s + lab(90, 'OG', "Open seating · groom's side") + lab(266, 'OB', "Open seating · bride's side") + `</svg>`;
 }
 
@@ -329,10 +347,10 @@ function planSVG(layout, highlight, opts) {
 }
 /** spot label helpers shared by the pages */
 const isRowSpot = t => /^[LR]\d+$/.test(String(t));
-const OPEN_NAME = { RG: "Reserved · Groom's family", RB: "Reserved · Bride's family",
-                    OG: "Open seating · Groom's side", OB: "Open seating · Bride's side" };
+const OPEN_NAME = { RG: "Reserved – Groom's Family", RB: "Reserved – Bride's Family",
+                    OG: "Open Seating – Groom's Side", OB: "Open Seating – Bride's Side" };
 const spotName = t => OPEN_NAME[t] ? OPEN_NAME[t] : String(t) === '1' ? "Table 1 (couple)" : isRowSpot(t) ? (String(t)[0] === 'L' ? 'Left ' : 'Right ') + String(t).slice(1) : 'Table ' + t;
-const spotSide = (layout, t) => t === 'OG' ? 'left, sit anywhere' : t === 'OB' ? 'right, sit anywhere' : OPEN_NAME[t] ? 'next to the couple' : String(t) === '1' ? 'Bride and groom, on the stage' : isRowSpot(t)
+const spotSide = (layout, t) => t === 'OG' || t === 'OB' ? 'sit anywhere' : OPEN_NAME[t] ? 'next to the couple' : String(t) === '1' ? 'Bride and groom, on the stage' : isRowSpot(t)
   ? (String(t)[0] === 'L' ? 'Left side' : 'Right side')
-  : ((layout.type || {})[t] || 'Round') + ' table · ' + ((layout.L || []).includes(String(t)) ? "groom's side (left)" : "bride's side (right)");
+  : ((layout.type || {})[t] || 'Round') + ' table · ' + ((layout.L || []).includes(String(t)) ? "groom's side" : "bride's side");
 const spotSort = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });

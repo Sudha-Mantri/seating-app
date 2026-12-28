@@ -45,7 +45,7 @@
   A.guests.forEach(g => {
     const k = norm(g.n);
     const m = A.events.map((_, e) => g.t[e] ? lock(JSON.stringify(mates(e, g.t[e])), k) : '');
-    const r = { n: g.n, key: g.key, g: g.g, p: g.p || '', t: g.t, m, x: g.x || [], d: g.d || [] };
+    const r = { n: g.n, key: g.key, g: g.g, p: g.p || '', t: g.t, m, x: g.x || [], d: g.d || [], ph: g.ph || [] };
     (people[sha256(k)] = people[sha256(k)] || []).push(r);
     const first = norm(g.n.split(' ')[0]);                       // also findable by first name alone
     if (first !== k) (people[sha256(first)] = people[sha256(first)] || []).push({ ...r, k });
@@ -126,27 +126,26 @@
 
   document.getElementById('ln').required = false;   // a first name is enough on staff pages
 
-  // Live search (as on the old admin page): type part of a name or a tag
-  // ("bela", "dance set 2") -> list of matching guests with their table;
-  // tap one to jump to that table. (state / save / render live in app.js.)
-  const fn = document.getElementById('fn'), out = document.getElementById('out');
-  fn.placeholder = 'First or last name';
-  document.getElementById('ln').hidden = true;        // one box is enough: the list updates as you type
-  document.getElementById('gobtn').hidden = true;
-  document.getElementById('tip').textContent = 'Type part of a first or last name (or a tag like "dance set 2") and tap a guest to see their table. '
+  // Same name entry as the guest page (First, Last, Find / + Add guest), PLUS
+  // suggestions while typing: part of a first or last name (or a tag such as
+  // "dance set 2") lists matching guests with their table; tap one to add them.
+  const fn = document.getElementById('fn'), ln = document.getElementById('ln'), out = document.getElementById('out');
+  document.getElementById('tip').textContent = 'Type a first and/or last name and tap Find, or tap a suggestion as you type (part of a name or a tag like "dance set 2" works). '
     + 'Tap any table on the plan to see who sits there. Red dots = open seats.';
-  fn.addEventListener('input', () => {
-    const q = fn.value.trim().toLowerCase(), e = Math.min(state.ev, A.events.length - 1);
+  const suggest = () => {
+    const q = (fn.value + ' ' + ln.value).trim().toLowerCase().replace(/\s+/g, ' '), e = Math.min(state.ev, A.events.length - 1);
     if (q.length < 2) { out.innerHTML = ''; return; }
-    const hits = A.guests.filter(g => (g.n + ' ' + g.g).toLowerCase().includes(q)).slice(0, 300);
+    const words = q.split(' ');
+    const hits = A.guests.filter(g => { const h = (g.n + ' ' + g.g).toLowerCase(); return words.every(w => h.includes(w)); }).slice(0, 50);
     out.innerHTML = hits.length ? '<ul class="people hits">' + hits.map(g =>
       `<li data-g="${A.guests.indexOf(g)}"><span>${g.n}${g.p ? ` <small>(${g.p})</small>` : ''}</span><span class="tbl">${g.t[e] ? spotName(g.t[e]) : '–'}</span></li>`).join('') + '</ul>'
       : '<div class="msg">No match</div>';
-    // tap a guest: add them to the list under the search box (same as the guest page) and open their table
     out.querySelectorAll('li').forEach(li => li.onclick = () => {
       const g = A.guests[+li.dataset.g], k = norm(g.n), recs = window.SEATING.people[sha256(k)] || [];
       addPerson(g.n, k, Math.max(0, recs.findIndex(r => r.n === g.n && r.t === g.t)));
       if (g.t[e]) { state.tab = String(g.t[e]); save(); render(); }
     });
-  });
+  };
+  fn.addEventListener('input', suggest);
+  ln.addEventListener('input', suggest);
 })();

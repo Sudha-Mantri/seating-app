@@ -50,6 +50,15 @@ OPEN_SEATS = {"Haldi & Holi": 40, CEREMONY: 140, "Wedding Lunch": 140}
 RESERVED_SEATS = 20
 RES_GROOM, RES_BRIDE, OPEN_GROOM, OPEN_BRIDE = "RG", "RB", "OG", "OB"
 OPEN = (OPEN_GROOM, OPEN_BRIDE)   # open seating always says which side
+# withjoy table codes (even = groom, odd = bride); 1-22 are regular tables
+WITHJOY_CODE = {"100": RES_GROOM, "101": RES_BRIDE, "102": OPEN_GROOM, "103": OPEN_BRIDE}
+
+def withjoy_spot(code):
+    """withjoy table -> app spot: '7' -> '7', '103' -> 'OB', blank -> ''."""
+    c = str(code or "").strip()
+    if c.endswith(".0"):
+        c = c[:-2]
+    return WITHJOY_CODE.get(c, c)
 BRIDE_FAMILY = {"Bride Family", "Bride Extended Family", "Bride Family Friends"}
 # Events seated in rows of chairs (Haldi faces the pergola, the ceremony faces the mandap)
 ROW_EVENTS = ["Haldi & Holi", CEREMONY]
@@ -162,8 +171,12 @@ def main(save=False):
         return "Room" in tags(x)
     # Seated = RSVP'd "Joyfully Accept" OR withjoy "Room" tag OR a booking in
     # the room sheet (theirs or their party's), unless they declined (Sudha, 12/8).
+    # A withjoy "Table …" tag comes first: anyone with one is seated, whatever
+    # their RSVP (Sudha 12/27). Everyone else: the rules below.
+    has_table_tag = lambda x: any(t.startswith("Table ") for t in tags(x))
     chosen = {x["ID"]: x for x in g
-              if x["RSVP"] == "Joyfully Accept" or (x["RSVP"] != "Regretfully Decline" and has_room_tag(x))}
+              if has_table_tag(x) or x["RSVP"] == "Joyfully Accept"
+              or (x["RSVP"] != "Regretfully Decline" and has_room_tag(x))}
     unmatched, booked = [], []
     for raw, where in room_names():
         hit = None
@@ -240,6 +253,25 @@ def main(save=False):
     for x in couple:
         seat[x["ID"]] = ["" if ev in ("Haldi & Holi", CEREMONY) else COUPLE_TABLE for ev in EVENTS]
 
+    # ---- withjoy table tags (Sudha 12/27): "Table 7" = table at Welcome Dinner,
+    # Sangeet and Reception; "Table Reserved – Bride's Family", "Table Open
+    # Seating – Groom's Side" etc. = spot at Haldi, Ceremony and Lunch.
+    def table_tag(x):
+        for t in tags(x):
+            n = t[6:].strip() if t.startswith("Table ") else ""
+            if n.isdigit() and n != str(COUPLE_TABLE):
+                return int(n)
+        return None
+
+    def open_tag(x):
+        for t in tags(x):
+            s = t[6:].lower() if t.startswith("Table ") else ""
+            if "reserved" in s:
+                return RES_BRIDE if "bride" in s else RES_GROOM
+            if "open" in s:
+                return OPEN_BRIDE if "bride" in s else OPEN_GROOM
+        return None
+
     # ---- Table events (Seating_Plan.png): fixed tables, groups to their tables ----
     sort_key = lambda p: (rank(p), group(p[0]), -len(p), p[0]["Last Name"].lower())
     tables_by_event = {}
@@ -249,11 +281,20 @@ def main(save=False):
                  [(t, "Rectangular" if t in LONG_TABLES else "Round", TABLE_SIZE, "R") for t in BRIDE_TABLES]
         tables_by_event[ev] = tables
         fill = {t: 0 for t, *_ in tables}
+        # withjoy "Table N" tags win; only people without one are seated automatically
+        for p in groups.values():
+            for x in p:
+                t = table_tag(x)
+                if t is not None:
+                    seat[x["ID"]][ei] = t
+                    fill[t] = fill.get(t, 0) + 1
         for grps, own in BUCKETS:
             if grps is None:
                 ps = [p for p in groups.values() if side_of(p) == "L" and group(p[0]) not in BRIDE_FAMILY | COUPLE]
             else:
                 ps = [p for p in groups.values() if group(p[0]) in grps]
+            ps = [[x for x in p if table_tag(x) is None] for p in ps]
+            ps = [p for p in ps if p]
             side = BRIDE_TABLES if own[0] % 2 else GROOM_TABLES
             for p in sorted(ps, key=sort_key):
                 # its own tables first, then any table on the same side with room, front to back
@@ -265,17 +306,30 @@ def main(save=False):
     # ---- Open-seating events: ~20 reserved per family next to the couple ----
     # Groom's reserved = immediate family (tag Groom Family) + the Thakkars and
     # their party. Bride's reserved = bride's family + family friends (Sudha 12/27).
-    def reserved(p):
-        if side_of(p) == "R" and any(group(x) == "Groom Family" or "thakkar" in x["Last Name"].lower() for x in p):
-            return RES_GROOM
-        if group(p[0]) in BRIDE_FAMILY:
-            return RES_BRIDE
-        return OPEN_BRIDE if side_of(p) == "L" else OPEN_GROOM
+    # Reserved = withjoy tag "Reserved" on the person (any case). Side = their
+    # side (bride = L internally, groom = R). Until the first export with a
+    # Reserved tag arrives, the old group rule below is used.
+    # withjoy "Table Reserved – …" / "Table Open Seating – …" tags win. Once a side
+    # has any such tag, untagged people on that side get open seating there.
+    tagged_side = {side_of(p) for p in groups.values() for x in p if open_tag(x)}
+    def reserved(p, x):
+        bride = side_of(p) == "L"
+        if open_tag(x):
+            return open_tag(x)
+        if side_of(p) in tagged_side:
+            res = False
+        elif bride:
+            res = group(p[0]) in BRIDE_FAMILY
+        else:
+            res = any(group(y) == "Groom Family" or "thakkar" in y["Last Name"].lower() for y in p)
+        if res:
+            return RES_BRIDE if bride else RES_GROOM
+        return OPEN_BRIDE if bride else OPEN_GROOM
     for ev in OPEN_EVENTS:
         ei = EVENTS.index(ev)
         for p in groups.values():
             for x in p:
-                seat[x["ID"]][ei] = reserved(p)
+                seat[x["ID"]][ei] = reserved(p, x)
 
     # ---- old automatic seating (kept, not used any more) ----
     for ei, ev in enumerate(EVENTS):

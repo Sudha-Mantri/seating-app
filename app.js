@@ -54,8 +54,8 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 // back / forward buttons work. Tapping an event's 📍 location opens the map
 // on that event's marker; tapping a marker goes to that event's seating.
 // the program card maps (stars already printed on them)
-const MAPS = { mai: ['Marriott Cancún All-Inclusive', 'program/5_master_all_inclusive_map.jpg'],
-               jw:  ['JW Marriott Cancún', 'program/4_master_jw_map.jpg'] };
+const MAPS = { mai: ['Marriott Cancún All-Inclusive', 'program/5_master_all_inclusive_map.webp'],
+               jw:  ['JW Marriott Cancún', 'program/4_master_jw_map.webp'] };
 // tap spots over the printed stars: map, x %, y % of the map picture, icon, star color
 // (invisible until an event's 📍 is tapped, then that star is highlighted)
 const SPOT = {
@@ -76,21 +76,21 @@ const CONTACTS = [['Jennyfer Reyes', 'Wedding Planner', '+52 984 215 8539'],
                   ['Christian Moreno', 'Marriott Manager', '+52 998 848 9600 ext. 6620'],
                   ['General Emergency', '', '911']];
 // the printed program cards (Invitation/Program Cards 2600x3000, shrunk to 1300 wide)
-const PROGRAM = [['program/1_master_festivities.jpg', 'Festivities & Sacred Vows'],
-                 ['program/2_new_beginnings.jpg', 'New Beginnings'],
-                 ['program/3_master_information.jpg', 'Together in Celebration'],
-                 ['program/4_master_jw_map.jpg', 'JW Marriott map'],
-                 ['program/5_master_all_inclusive_map.jpg', 'Marriott All-Inclusive map']];
+const PROGRAM = [['program/1_master_festivities.webp', 'Festivities & Sacred Vows'],
+                 ['program/2_new_beginnings.webp', 'New Beginnings'],
+                 ];
+const INFO_CARD = ['program/3_master_information.webp', 'Together in Celebration'];   // its own Info tab
+// the two map cards (JW Marriott, All-Inclusive) are on the Maps tab, not repeated here
 const tel = n => 'tel:' + n.replace(/ ext\. /, ',').replace(/[^\d+,]/g, '');
 document.querySelector('.hero').insertAdjacentHTML('afterend', `<nav class="topnav">
   <a href="#" data-nav="">&#127869;&#65039;<span>Seating</span></a>
-  <a href="#contacts" data-nav="contacts">&#128222;<span>Contacts</span></a>
   <a href="#maps" data-nav="maps">&#128506;&#65039;<span>Maps</span></a>
-  <a href="#program" data-nav="program">&#128220;<span>Program</span></a>
-  <a href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760;<span>K&amp;Y</span></a></nav>`);
+  <a href="#events" data-nav="events">&#128220;<span>Events</span></a>
+  <a href="#info" data-nav="info">&#8505;&#65039;<span>Guide</span></a>
+  <a href="https://withjoy.com/krishna-weds-yashan" target="_blank" rel="noopener">&#127760;<span>K&amp;Y</span></a>
+  <a href="#contacts" data-nav="contacts">&#128222;<span>Contacts</span></a></nav>`);
 $('f').insertAdjacentHTML('beforebegin', `
   <section class="box ginfo" id="view-contacts" hidden>
-    <h2>Important Contacts</h2>
     <ul class="contacts">${CONTACTS.map(([who, role, n]) =>
       `<li><span>${who}${role ? `<small>${role}</small>` : ''}</span><a href="${tel(n)}">${n}</a></li>`).join('')}</ul>
   </section>
@@ -100,15 +100,29 @@ $('f').insertAdjacentHTML('beforebegin', `
         Object.entries(SPOT).filter(([, s]) => s[0] === k).map(([ev, s]) =>
           `<a class="mark" data-ev="${ev}" style="left:${s[1]}%;top:${s[2]}%;--c:${s[4]}"><b><i>${s[3]}</i></b><span>${ev}</span></a>`).join('')}</div>`).join('')}
   </section>
-  <section class="box ginfo" id="view-program" hidden>
-    <h2>Program</h2>
+  <section class="box ginfo" id="view-events" hidden>
     ${PROGRAM.map(([src, alt]) => `<a class="pcard" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${alt}" loading="lazy"></a>`).join('')}
     <p class="ptip">Tap a card to open it full screen, then pinch to zoom.</p>
+  </section>
+  <section class="box ginfo" id="view-info" hidden>
+    <a class="pcard" href="${INFO_CARD[0]}" target="_blank" rel="noopener"><img src="${INFO_CARD[0]}" alt="${INFO_CARD[1]}" loading="lazy"></a>
+    <p class="ptip">Tap the card to open it full screen, then pinch to zoom.</p>
   </section>`);
+// Admin only: Photos tab = every withjoy "Photo N" group and who is in it
+if (STAFF && window.ADMIN) {
+  const grp = {};
+  window.ADMIN.guests.forEach(g => (g.ph || []).forEach(n => (grp[n] = grp[n] || []).push(g.n)));
+  const ns = Object.keys(grp).map(Number).sort((a, b) => a - b);
+  document.querySelector('.topnav [data-nav="events"]').insertAdjacentHTML('afterend', `<a href="#photos" data-nav="photos">&#128248;<span>Photos</span></a>`);
+  $('view-info').insertAdjacentHTML('afterend', `<section class="box ginfo photos" id="view-photos" hidden>
+    <p class="ptip">${ns.length} photo groups · ${new Set(Object.values(grp).flat()).size} people (withjoy tags "Photo N")</p>
+    ${ns.map(n => `<details class="pgrp"><summary><i>${n}</i><span>Photo group: ${n}<small>${grp[n].length} ${grp[n].length === 1 ? 'person' : 'people'}</small></span></summary><ul class="people">${grp[n].sort().map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></details>`).join('') || '<p>No "Photo N" tags in withjoy yet.</p>'}
+  </section>`);
+}
 function showView() {
   const h = decodeURIComponent(location.hash.slice(1)), v = h.startsWith('map') ? 'maps' : h;
   document.body.dataset.view = v;
-  ['contacts', 'maps', 'program'].forEach(x => { $('view-' + x).hidden = x !== v; });
+  document.querySelectorAll('[id^="view-"]').forEach(x => { x.hidden = x.id !== 'view-' + v; });
   document.querySelectorAll('.topnav [data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
   document.querySelectorAll('.mark').forEach(m => m.classList.toggle('hl', h === 'map-' + m.dataset.ev));
   const hl = document.querySelector('.mark.hl');
@@ -156,10 +170,11 @@ function loadGuest(h) {
 
 function render() {
   const has = state.people.length > 0, e = Math.min(state.ev, D.events.length - 1), ev = D.events[e];
-  $('evbox').hidden = $('people').hidden = $('evinfo').hidden = !has && !STAFF;
+  // events are always shown; the name list only once someone is added
+  $('evbox').hidden = false;
+  $('people').hidden = $('evinfo').hidden = !has && !STAFF;
   $('gobtn').textContent = has ? '+ Add guest' : 'Find';
-  if ($('lunchnote')) $('lunchnote').hidden = has;   // the lunch note shows before any name is typed
-  if (!has && !STAFF) { $('tables').innerHTML = ''; return; }
+  if ($('lunchnote')) $('lunchnote').hidden = true;
 
   $('events').innerHTML = D.events.map((x, j) =>
     `<button class="ev${j === e ? ' on' : ''}" data-e="${j}" style="--c:${theme(x).c}"><span class="ic">${theme(x).ic}</span>${theme(x).tab || x}<small>${(INFO[x] || {}).short || ''}</small></button>`).join('');
@@ -173,10 +188,30 @@ function render() {
   document.body.style.setProperty('--c', C);
   document.body.style.setProperty('--hi', theme(ev).hi || '#FAF2DB');   // bright event header
 
+  // no name typed yet: the event's plan (nothing highlighted) + a prompt to type a name
+  if (!has && !STAFF) {
+    $('evinfo').hidden = true;
+    const L0 = D.layout[ev];
+    $('tables').innerHTML = `<div class="box tcard"><div class="thead"><h2><span class="hic">${theme(ev).ic}</span> ${esc(ev)}</h2>
+        <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? `<br><a class="loc" data-spot="${esc(ev)}">&#128205; ${esc(inf.where)}</a>` : ''}</div></div>
+      <p class="prompt">&#128071; Type your <b>first and last name</b> above and tap <b>Find</b> to see where you sit.</p>
+      ${L0.open ? `<p class="openmsg">Open seating, with spots up front reserved for family.</p>` : ''}
+      ${planSVG(L0, null, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true })}</div>`;
+    return;
+  }
+
+  // dance lines under a name; padded with invisible lines up to that person's busiest
+  // event, so a row is the same height on every event and nothing below shifts
+  // every name row is the same fixed height: name + one dance line (empty if none),
+  // several dances share that one line, so rows never grow and nothing shifts
+  const dances = r => {
+    const here = (r.d || []).filter(d => d[0] === e || d[0] === -1).map(d => esc(d[1]));
+    return here.length ? `<span class="dset">💃 ${here.join(' · ')}</span>` : '';
+  };
   // Added guests (under the name fields), with their table for this event
   const mine = state.people.map((p, idx) => ({ p, idx, r: rec(p) })).filter(x => x.r);
   $('people').innerHTML = mine.map(({ p, idx, r }) =>
-    `<li class="${r.t[e] && String(r.t[e]) === String(state.tab) ? 'sel' : ''}" data-t="${esc(r.t[e] || '')}"><span>${esc(p.name)}${(r.d || []).filter(d => d[0] === e || d[0] === -1).map(d => `<span class="dset">💃 ${esc(d[1])}</span>`).join('')}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
+    `<li class="${r.t[e] && String(r.t[e]) === String(state.tab) ? 'sel' : ''}" data-t="${esc(r.t[e] || '')}"><span>${esc(p.name)}${(r.ph || []).length ? ` <small class="photo">📸 Photo group: ${r.ph.join(', ')}</small>` : ''}${dances(r)}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
       ${STAFF ? `<button type="button" class="pen" data-n="${esc(r.key || p.name)}" title="Change table">✏️</button>` : ''}<button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
       `<div class="moment">⭐ <b>${esc(m[1])}</b> ${esc(m[2])}</div>`).join('')}</li>`).join('');
   document.querySelectorAll('.x').forEach(b => b.onclick = e2 => { e2.stopPropagation(); state.people.splice(+b.dataset.r, 1); save(); render(); });
@@ -185,8 +220,10 @@ function render() {
 
   // One card per table my people sit at
   const byTable = {};
-  mine.forEach(({ p, r }) => { const t = r.t[e]; if (t) (byTable[t] = byTable[t] || { names: new Set(), mates: [] }).names.add(p.name.toLowerCase()); });
-  mine.forEach(({ p, r }) => { const t = r.t[e]; if (t && !byTable[t].mates.length) byTable[t].mates = STAFF ? STAFF_MATES(e, t) || [] : unlock(r.m[e], p.k); });
+  // the couple have no spot at Haldi / the ceremony: show them at the pergola / mandap ('1' = couple)
+  const spotOf = r => r.t[e] || (STAGE[ev] && !STAFF ? '1' : '');
+  mine.forEach(({ p, r }) => { const t = spotOf(r); if (t) (byTable[t] = byTable[t] || { names: new Set(), mates: [] }).names.add(p.name.toLowerCase()); });
+  mine.forEach(({ p, r }) => { const t = spotOf(r); if (t && !byTable[t].mates.length) byTable[t].mates = STAFF ? STAFF_MATES(e, t) || [] : (r.m[e] ? unlock(r.m[e], p.k) : []); });
   const L = D.layout[ev];
   if (STAFF && state.tab && !byTable[state.tab] && STAFF_MATES(e, state.tab))       // staff: any table tapped on the plan
     byTable[state.tab] = { names: new Set(), mates: STAFF_MATES(e, state.tab) };
@@ -204,20 +241,30 @@ function render() {
   if (!spots.length) { $('tables').innerHTML = ''; return; }
   if (!spots.includes(String(state.tab))) state.tab = spots[0];
   const t = String(state.tab), info = byTable[t];
-  const mates = info.mates.map(n => `<li class="${info.names.has(n.toLowerCase()) ? 'mine' : ''}">${esc(n)}${
-    STAFF && STAFF_TAGS(n) ? `<small>${esc(STAFF_TAGS(n))}</small>` : ''}</li>`).join('');
-  // staff: "Table 7 · left of the dance floor · 8 of 10 seats" above a numbered list with tags
-  const staffHead = STAFF ? `<div class="tsum"><b>${esc(spotName(t))}</b> · ${esc(spotSide(L, t))} · ${info.mates.length} of ${String(t) === '1' ? 2 : (L.seats || {})[t] || 10} seats</div>` : '';
-  $('tables').innerHTML = `<div class="ttabs">${spots.map(x =>
-      `<button class="ttab${x === t ? ' on' : ''}" data-t="${esc(x)}">${esc(spotName(x))}</button>`).join('')}</div>
+  // one pane per tab, all built now and stacked in the same spot; only the chosen one is
+  // visible, so the card is always as tall as the tallest tab and nothing jumps
+  const pane = x => {
+    const inf2 = byTable[x];
+    const mates = inf2.mates.map(n => `<li class="${inf2.names.has(n.toLowerCase()) ? 'mine' : ''}">${esc(n)}${
+      STAFF && STAFF_TAGS(n) ? `<small>${esc(STAFF_TAGS(n))}</small>` : ''}</li>`).join('');
+    // staff: "Table 7 · groom's side · 8 of 10 seats" above a numbered list with tags
+    const staffHead = STAFF ? `<div class="tsum"><b>${esc(spotName(x))}</b> · ${esc(spotSide(L, x))} · ${inf2.mates.length} of ${String(x) === '1' ? 2 : (L.seats || {})[x] || 10} seats</div>` : '';
+    return `${planSVG(L, x, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true, click: STAFF, counts: STAFF ? STAFF_COUNTS(e) : null, also: [] })}
+      ${STAFF ? staffSum(e, L) : ''}
+      ${staffHead}${(x === 'OG' || x === 'OB') && !STAFF ? `<p class="openmsg">${x === 'OG' ? "Open Seating – Groom's Side" : "Open Seating – Bride's Side"} &ndash; sit anywhere there!</p>`
+        : `<${STAFF ? 'ol' : 'ul'} class="mates${STAFF ? ' staff-list' : ''}">${mates}</${STAFF ? 'ol' : 'ul'}>`}`;
+  };
+  $('tables').innerHTML = `${spots.length > 1 ? '<p class="ttip">&#128073; Tap a tab below to highlight that seating area.</p>' : ''}<div class="ttabs">${spots.map(x =>
+      `<button class="ttab${x === t ? ' on' : ''}" data-t="${esc(x)}">${esc(x === '1' && STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : spotName(x))}</button>`).join('')}</div>
     <div class="box tcard"><div class="thead"><h2><span class="hic">${theme(ev).ic}</span> ${esc(ev)}</h2>
         <div class="twhen">${esc([inf.short, time].filter(Boolean).join(' · '))}${inf.where ? `<br><a class="loc" data-spot="${esc(ev)}">&#128205; ${esc(inf.where)}</a>` : ''}</div></div>
-      ${planSVG(L, t, { accent: '#06425A', stage: STAGE[ev], plain: NO_STAGE[ev], dark: true, click: STAFF, counts: STAFF ? STAFF_COUNTS(e) : null,
-        also: mine.map(x => String(x.r.t[e] || '')).filter(Boolean) })}
-      ${STAFF ? staffSum(e, L) : ''}
-      ${staffHead}${(t === 'OG' || t === 'OB') && !STAFF ? `<p class="openmsg">Open seating on the ${t === 'OG' ? "groom's side (left)" : "bride's side (right)"} &ndash; sit anywhere there!</p>`
-        : `<${STAFF ? 'ol' : 'ul'} class="mates${STAFF ? ' staff-list' : ''}">${mates}</${STAFF ? 'ol' : 'ul'}>`}</div>`;
-  document.querySelectorAll('.ttab').forEach(b => b.onclick = () => { state.tab = b.dataset.t; save(); render(); });
+      <div class="tpanes">${spots.map(x => `<div class="tpane${x === t ? ' on' : ''}">${pane(x)}</div>`).join('')}</div></div>`;
+  document.querySelectorAll('.ttab').forEach((b, k) => b.onclick = () => {
+    state.tab = b.dataset.t; save();
+    document.querySelectorAll('.ttab').forEach((x, j) => x.classList.toggle('on', j === k));
+    document.querySelectorAll('.tpane').forEach((x, j) => x.classList.toggle('on', j === k));
+    document.querySelectorAll('#people li').forEach(li => li.classList.toggle('sel', li.dataset.t === state.tab));
+  });
   if (STAFF) document.querySelectorAll('.tcard [data-t]').forEach(el => el.onclick = () => { state.tab = el.dataset.t; save(); render(); });
 }
 
@@ -252,12 +299,14 @@ function addPerson(name, k, i) {
   save(); $('fn').value = ''; $('ln').value = ''; $('out').innerHTML = ''; render();
 }
 
+// the "couldn't find" message goes away as soon as they start retyping
+['fn', 'ln'].forEach(id => $(id).addEventListener('input', () => { if ($('out').querySelector('.msg')) $('out').innerHTML = ''; }));
 $('f').onsubmit = async ev => {
   ev.preventDefault();
   const name = title($('fn').value + ' ' + $('ln').value), k = norm($('fn').value, $('ln').value);
   const recs = await loadPerson(k);
   if (!recs) {
-    $('out').innerHTML = `<div class="msg">We couldn't find that name. Please check the spelling.</div>`;
+    $('out').innerHTML = `<div class="msg">We couldn't find &ldquo;${esc(name)}&rdquo;. Please type it exactly as on your invitation.</div>`;
     return;
   }
   // staff first-name matches carry the full name (r.n) and its own key (r.k)

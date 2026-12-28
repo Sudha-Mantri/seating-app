@@ -20,6 +20,7 @@
     window.ADMIN = JSON.parse(new TextDecoder().decode(txt));
     sessionStorage.setItem(SKEY, btoa(String.fromCharCode(...new Uint8Array(master))));
     document.getElementById('gate').remove();
+    const gi = document.getElementById('gateinfo'); if (gi) gi.remove();
     for (const f of ['staff.js', 'app.js']) await new Promise(ok => {   // then the normal admin app
       const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; document.body.appendChild(s);
     });
@@ -43,6 +44,18 @@
     <input id="gp" type="password" placeholder="Password" autocomplete="current-password" required>
     <button class="go" type="submit">Log in</button><div id="gmsg" class="msg"></div>`;
   document.getElementById('f').before(gate);
+  // what this page is, under the login box (gone once logged in)
+  gate.insertAdjacentHTML('afterend', `<div id="gateinfo" class="gateinfo">
+    <h2>Admin Page &middot; Krishna Weds Yashan</h2>
+    <p class="gwhen">Cancún &middot; Feb 25&ndash;27, 2027 &middot; JW Marriott &amp; Marriott All-Inclusive</p>
+    <ul>
+      <li>&#127869;&#65039; Every guest's table at all 6 events</li>
+      <li>&#128203; Tap any table on a plan to see who sits there</li>
+      <li>&#9999;&#65039; Move a guest to another table</li>
+      <li>&#128202; Seat counts per table and per event</li>
+    </ul>
+    <p class="gnote">For the wedding family and planners only. Please don't share this login.</p>
+  </div>`);
   document.getElementById('f').hidden = true;
   gate.onsubmit = async ev => {
     ev.preventDefault();

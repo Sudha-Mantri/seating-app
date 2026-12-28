@@ -183,7 +183,8 @@ body.guest .dset { display: block; font-size: 12px; color: var(--gold); opacity:
 /* ============ Readable text: white on dark, near-black on light ============ */
 body.guest { --white: #FFFFFF; color: var(--white); }
 .guest .box, .guest .people li, .guest .people .tbl, .guest .sum, .guest .sum b, .guest .tsum, .guest .tsum b,
-.guest .mates li, .guest .hits li, .guest .fhint, .guest .ttab, .guest .ev, .guest .ev.on, .guest .dset, .guest .msg { color: var(--white); }
+.guest .mates li, .guest .hits li, .guest .fhint, .guest .ttab, .guest .ev, .guest .ev.on, .guest .dset { color: var(--white); }
+.guest .msg { color: #0b2f3d; background: #FFE591; font-weight: 600; }
 .guest .ttab, .guest .fhint span, .guest .dset, .guest .mates.staff-list small, .guest .staff li span { opacity: 1; }
 .guest .mates.staff-list small { color: #D8E6EA; }
 .guest .ttab.on, .guest .thead, .guest .evinfo { color: var(--ink); }
@@ -210,7 +211,10 @@ body.guest { --white: #FFFFFF; color: var(--white); }
 .topnav a span { font: 600 11px system-ui, sans-serif; letter-spacing: .3px; }
 .topnav a.on { border-bottom-color: #FFE591; background: rgba(255, 229, 145, .12); }
 body[data-view="contacts"] main > :not(.hero):not(.topnav):not(#view-contacts),
-body[data-view="maps"] main > :not(.hero):not(.topnav):not(#view-maps) { display: none !important; }
+body[data-view="maps"] main > :not(.hero):not(.topnav):not(#view-maps),
+body[data-view="events"] main > :not(.hero):not(.topnav):not(#view-events),
+body[data-view="info"] main > :not(.hero):not(.topnav):not(#view-info),
+body[data-view="photos"] main > :not(.hero):not(.topnav):not(#view-photos) { display: none !important; }
 .ginfo[hidden] { display: none !important; }
 .ginfo h2 { margin: 4px 0 10px; font-size: 19px; }
 .ginfo .contacts { list-style: none; margin: 0; padding: 0; }
@@ -243,3 +247,67 @@ body[data-view="maps"] main > :not(.hero):not(.topnav):not(#view-maps) { display
 .mark.hl span { font-size: 12px; }
 @keyframes pulse { 50% { transform: scale(1.25); } }
 .loc { color: inherit; text-decoration: underline; cursor: pointer; }
+/* before any name is typed: prompt above the event plan */
+.prompt { margin: 10px 4px 6px; padding: 12px 14px; text-align: center; font-size: 16px; line-height: 1.4;
+  color: #0b2f3d; background: #FFE591; border-radius: 12px; animation: pulse 2s ease-in-out 3; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255,229,145,.35); } }
+
+/* hint above the table tabs when a phone has more than one seating area */
+.ttip { margin: 4px 4px 8px; text-align: center; font-size: 15px; font-weight: 600; color: #FFE591; }
+
+/* steady layout: switching tabs only changes colours, never sizes */
+.ttab, .ttab.on { font-weight: 700; }
+.people li.sel { padding-left: 2px; }
+.people li { padding-left: 2px; border-radius: 8px; }
+/* all tab panes share one grid cell: the card keeps the tallest pane's height */
+.tpanes { display: grid; }
+.tpane { grid-area: 1 / 1; visibility: hidden; }
+.tpane.on { visibility: visible; }
+/* always keep room for the scrollbar, so short pages (Contacts) and long ones
+   (Maps, Events, Guide) are exactly the same width - nothing shifts between tabs */
+html, body.guest main { scrollbar-gutter: stable; }
+/* Maps, Events, Guide, Contacts: no box or border - the same plain look on every tab */
+.guest .ginfo { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 12px 0 0; overflow: visible; }
+.guest .ginfo .pcard, .guest .ginfo .mapwrap { margin-left: 0; margin-right: 0; }
+/* the added-guests list: at most about 4 people tall, then it scrolls */
+.guest .people { max-height: 232px; overflow-y: auto; }
+/* tabs stay on one line (swipe sideways if there are many), so the card never moves down */
+.guest .ttabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.guest .ttabs::-webkit-scrollbar { display: none; }
+.guest .ttab { white-space: nowrap; flex-shrink: 0; }
+.guest .people .dset { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
+/* fixed row height; the name and its table both sit at the top of the row, so
+   adding a dance line under the name never moves either of them */
+.guest .people li { min-height: 49px; height: 49px; box-sizing: border-box; align-items: flex-start; flex-wrap: nowrap; padding-top: 6px; }
+.guest .people li > span:last-child { display: flex; align-items: center; }
+/* login message: dark text on gold, readable */
+.gate .msg { color: #0b2f3d !important; font-weight: 600; }
+/* admin login page: what the page is, under the login box */
+.gateinfo { margin: 18px 6px 0; color: #F6EBD0; text-align: center; }
+.gateinfo h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 22px; color: #FFE591; }
+.gateinfo .gwhen { margin: 0 0 14px; font-size: 14px; opacity: .85; }
+.gateinfo ul { list-style: none; margin: 0 auto 14px; padding: 0; max-width: 340px; text-align: left; }
+.gateinfo li { padding: 7px 0; border-bottom: 1px dotted rgba(255, 229, 145, .25); font-size: 15px; }
+.gateinfo .gnote { font-size: 13px; opacity: .7; }
+
+/* photo group next to a name; admin Photos tab */
+.people .photo { font-size: 12px; color: var(--gold); white-space: nowrap; }
+.photos { padding-top: 6px; }
+.pgrp { margin: 0 0 14px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+  border: 1px solid rgba(233,217,166,.35); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.pgrp[open] { border-color: var(--gold); }
+.pgrp summary { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.pgrp summary::-webkit-details-marker { display: none; }
+.pgrp summary i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-weight: 800; font-size: 16px; background: var(--gold); color: #06425A; }
+.pgrp summary span { flex: 1; font-size: 17px; font-weight: 700; letter-spacing: .2px; }
+.pgrp summary small { display: block; font-size: 12.5px; font-weight: 500; opacity: .8; margin-top: 2px; }
+.pgrp summary::after { content: '▾'; font-size: 18px; color: var(--gold); transition: transform .25s; }
+.pgrp[open] summary::after { transform: rotate(180deg); }
+.pgrp .people, .guest .pgrp .people { margin: 0 16px 14px; padding: 6px 0 0; max-height: none; overflow: visible;
+  border-top: 1px solid rgba(233,217,166,.3); }
+.photos .pgrp .people li, .guest .photos .pgrp .people li { height: auto; min-height: 0; padding: 9px 4px;
+  border-bottom: 1px solid rgba(255,255,255,.08); font-size: 15px; }
+.photos .pgrp .people li:last-child { border-bottom: 0; }
+.photos .people li { height: auto; min-height: 0; padding: 4px 2px; }
