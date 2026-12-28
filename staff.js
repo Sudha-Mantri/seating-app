@@ -10,8 +10,7 @@
  *              into the same shape the guest page uses, so all three pages
  *              run the SAME app.js. Staff extras: tap any table on the plan
  *              to see who sits there; seat counts on the plan.
- *              ✏️ next to a guest = change their table (dropdown, full tables
- *              greyed out, "— No table" to free a seat); moves go to moves.json.
+ *              Read only: seating comes from withjoy (no table moves here).
  */
 (function () {
   const A = window.ADMIN, enc = new TextEncoder();
@@ -27,17 +26,8 @@
     }
     let s = ''; out.forEach(b => s += String.fromCharCode(b)); return btoa(s);
   };
-  // Table moves made on this page (✏️). Kept in this browser and written to
-  // moves.json in the Seating App folder; gather_guests.py applies them after
-  // the automatic seating, so they survive every new withjoy export.
-  // {"Sudha Mantri": {"Reception": "3"}}   "" = no table
-  const MOVES_KEY = 'ky_moves_v2';   // v2: only moves that were really saved to moves.json
-  let moves = JSON.parse(localStorage.getItem(MOVES_KEY) || '{}');
   // primary key = name + withjoy Party (two Kiran Patels are different people)
   A.guests.forEach(g => { g.key = g.p ? g.n + ' | ' + g.p : g.n; });
-  A.guests.forEach(g => Object.entries(moves[g.key] || {}).forEach(([ev, t]) => {
-    const e = A.events.indexOf(ev); if (e >= 0) g.t[e] = t;
-  }));
   const mates = (e, t) => A.guests.filter(g => t && String(g.t[e]) === String(t)).map(g => g.n).sort();
   // withjoy Party shown (and searchable) for staff, e.g. two "Kiran Patel"s
   A.guests.forEach(g => { if (g.p) g.g = (g.g ? g.g + ' · ' : '') + 'Party: ' + g.p; });
@@ -61,65 +51,8 @@
   const isRowEv = e => Object.values(A.layout[A.events[e]].type || {}).some(x => String(x).toLowerCase() === 'row');
   window.STAFF_NOTABLE = e => isRowEv(e) ? [] : A.guests.filter(g => !g.t[e] && !g.t.includes('1')).map(g => g.key);   // the couple: at the pergola / mandap
 
-  // ✏️ -> dropdown: "— No table" + every table / row with its count; full ones greyed out
-  window.STAFF_PICKER = (key, e) => {
-    const g = A.guests.find(x => x.key === key), L = A.layout[A.events[e]], c = STAFF_COUNTS(e), cur = String(g.t[e] || '');
-    const spots = [...(isRowEv(e) ? [] : ['1']), ...L.L, ...L.R].map(String).sort(spotSort);
-    const cap = t => t === '1' ? 2 : (L.seats || {})[t] || 10;
-    const sel = document.createElement('select');
-    sel.className = 'pick';
-    sel.innerHTML = `<option value="">— No table</option>` + spots.map(t => {
-      const full = c[t] >= cap(t) && t !== cur;
-      return `<option value="${t}"${t === cur ? ' selected' : ''}${full ? ' disabled' : ''}>${spotName(t)} · ${c[t] || 0}/${cap(t)}${full ? ' full' : ''}</option>`;
-    }).join('');
-    if (!cur) sel.value = '';
-    sel.onclick = ev => ev.stopPropagation();
-    // the move happens right away (kept in this browser); moves.json is written
-    // silently once the folder is connected (📁 button, one time only)
-    sel.onchange = () => {
-      g.t[e] = sel.value;
-      (moves[key] = moves[key] || {})[A.events[e]] = sel.value;
-      localStorage.setItem(MOVES_KEY, JSON.stringify(moves));
-      if (sel.value) state.tab = sel.value;
-      save(); render(); saveMovesFile(false);
-    };
-    setTimeout(() => sel.focus(), 0);
-    return sel;
-  };
 
-  // write moves.json into the Seating App folder (Chrome asks once which folder)
-  const DB = () => new Promise(ok => {
-    try { const r = indexedDB.open('ky_seating', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }
-    catch (err) { ok(null); }
-  });
-  const getDir = async () => { const db = await DB(); if (!db) return null; return new Promise(ok => { const q = db.transaction('h').objectStore('h').get('dir'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
-  const putDir = async d => { const db = await DB(); if (db) db.transaction('h', 'readwrite').objectStore('h').put(d, 'dir'); };
-  // ask = true only from the 📁 button (Chrome's folder picker needs a tap)
-  async function saveMovesFile(ask) {
-    const bar = document.getElementById('movebar'), n = Object.keys(moves).length;
-    try {
-      let dir = await getDir();
-      const ok = dir && (await dir.queryPermission({ mode: 'readwrite' })) === 'granted'
-        || dir && ask && (await dir.requestPermission({ mode: 'readwrite' })) === 'granted';
-      if (!ok) {
-        if (!ask) throw new Error('not connected');
-        dir = await showDirectoryPicker({ id: 'seating', mode: 'readwrite' }); await putDir(dir);
-      }
-      const f = await (await dir.getFileHandle('moves.json', { create: true })).createWritable();
-      await f.write(JSON.stringify(moves, null, 1)); await f.close();
-      bar.textContent = n ? `✓ ${n} moved · saved · run ./update.sh to update the guest page` : '';
-    } catch (err) {
-      if (!n) { bar.textContent = ''; return; }
-      bar.innerHTML = `${n} moved · <button type="button" id="savemoves">📁 Save moves</button>`;
-      document.getElementById('savemoves').onclick = () => saveMovesFile(true);
-    }
-  }
-  const bar = document.createElement('div');
-  bar.id = 'movebar'; bar.className = 'movebar';
-  document.getElementById('f').after(bar);
-  saveMovesFile(false);
-
-  // tap a name in "No table: ..." -> add them to the list, ready for ✏️
+  // tap a name in "No table: ..." -> add them to the list
   document.addEventListener('click', ev => {
     const a = ev.target.closest('[data-add]'); if (!a) return;
     const g = A.guests.find(x => x.key === a.dataset.add), k = norm(g.n), recs = window.SEATING.people[sha256(k)] || [];

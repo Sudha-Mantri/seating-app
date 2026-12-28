@@ -20,6 +20,7 @@
     window.ADMIN = JSON.parse(new TextDecoder().decode(txt));
     sessionStorage.setItem(SKEY, btoa(String.fromCharCode(...new Uint8Array(master))));
     document.getElementById('gate').remove();
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);   // after login: always start on Seating
     const who = sessionStorage.getItem('ky_admin_user'), badge = document.querySelector('.adminbadge');   // badge = who is logged in
     if (badge) {   // red badge: who is logged in; tap it to log out
       badge.textContent = who || 'admin';
@@ -59,9 +60,9 @@
     <h2>Admin Page &middot; Krishna Weds Yashan</h2>
     <p class="gwhen">Cancún &middot; Feb 25&ndash;27, 2027 &middot; JW Marriott &amp; Marriott All-Inclusive</p>
     <ul>
-      <li>&#127869;&#65039; Every guest's table at all 6 events</li>
-      <li>&#128203; Tap any table on a plan to see who sits there</li>
-      <li>&#9999;&#65039; Move a guest to another table</li>
+      <li>&#127869;&#65039; Every guest's seat at all 6 events</li>
+      <li>&#128203; Tap any table or area on a plan to see who is there</li>
+      <li>&#128248; Photo groups and who is in each</li>
       <li>&#128202; Seat counts per table and per event</li>
     </ul>
     <p class="gnote">For the wedding family and planners only. Please don't share this login.</p>

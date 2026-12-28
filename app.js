@@ -215,11 +215,10 @@ function render() {
   const mine = state.people.map((p, idx) => ({ p, idx, r: rec(p) })).filter(x => x.r);
   $('people').innerHTML = mine.map(({ p, idx, r }) =>
     `<li class="${spotOf(r) && String(spotOf(r)) === String(state.tab) ? 'sel' : ''}" data-t="${esc(spotOf(r))}"><span>${esc(p.name)}${dances(r)}</span><span><span class="tbl${!r.t[e] && STAFF && !STAGE[ev] ? ' none' : ''}">${r.t[e] ? esc(spotName(r.t[e])) : (STAGE[ev] ? 'At the ' + STAGE[ev].toLowerCase() : STAFF ? 'No table' : '—')}</span>
-      ${STAFF ? `<button type="button" class="pen" data-n="${esc(r.key || p.name)}" title="Change table">✏️</button>` : ''}<button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
+      <button type="button" class="x" data-r="${idx}" title="Remove">×</button></span>${(r.x || []).filter(m => m[0] === e).map(m =>
       `<div class="moment">⭐ <b>${esc(m[1])}</b> ${esc(m[2])}</div>`).join('')}</li>`).join('');
   document.querySelectorAll('.x').forEach(b => b.onclick = e2 => { e2.stopPropagation(); state.people.splice(+b.dataset.r, 1); save(); render(); });
   document.querySelectorAll('.people li').forEach(li => li.onclick = () => { if (li.dataset.t) { state.tab = li.dataset.t; save(); render(); } });
-  if (STAFF) document.querySelectorAll('.pen').forEach(b => b.onclick = e2 => { e2.stopPropagation(); b.replaceWith(STAFF_PICKER(b.dataset.n, e)); });
 
   // One card per table my people sit at
   const byTable = {};
