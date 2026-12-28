@@ -51,7 +51,7 @@
   const gate = document.createElement('form');
   gate.id = 'gate'; gate.className = 'box gate';
   gate.innerHTML = `<input id="gu" placeholder="Username" autocomplete="username" autocapitalize="none" required>
-    <input id="gp" type="password" placeholder="Password" autocomplete="current-password" required>
+    <span class="pw"><input id="gp" type="password" placeholder="Password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password">&#128065;</button></span>
     <button class="go" type="submit">Log in</button><div id="gmsg" class="msg"></div>`;
   document.getElementById('f').before(gate);
   // what this page is, under the login box (gone once logged in)
@@ -67,6 +67,10 @@
     <p class="gnote">For the wedding family and planners only. Please don't share this login.</p>
   </div>`);
   document.getElementById('f').hidden = true;
+  document.getElementById('eye').onclick = () => {   // 👁 show / hide the password
+    const p = document.getElementById('gp'); p.type = p.type === 'password' ? 'text' : 'password';
+    document.getElementById('eye').style.opacity = p.type === 'text' ? 1 : .55;
+  };
   gate.onsubmit = async ev => {
     ev.preventDefault();
     document.getElementById('gmsg').textContent = 'Checking…';
