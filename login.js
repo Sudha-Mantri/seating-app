@@ -20,6 +20,8 @@
     window.ADMIN = JSON.parse(new TextDecoder().decode(txt));
     sessionStorage.setItem(SKEY, btoa(String.fromCharCode(...new Uint8Array(master))));
     document.getElementById('gate').remove();
+    const who = sessionStorage.getItem('ky_admin_user'), badge = document.querySelector('.adminbadge');   // badge = who is logged in
+    if (who && badge) badge.textContent = who;
     const gi = document.getElementById('gateinfo'); if (gi) gi.remove();
     for (const f of ['staff.js', 'app.js']) await new Promise(ok => {   // then the normal admin app
       const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; document.body.appendChild(s);
@@ -62,6 +64,7 @@
     document.getElementById('gmsg').textContent = 'Checking…';
     const m = await login(document.getElementById('gu').value, document.getElementById('gp').value);
     if (!m) { document.getElementById('gmsg').textContent = 'Wrong username or password.'; return; }
+    sessionStorage.setItem('ky_admin_user', document.getElementById('gu').value.trim());
     document.getElementById('f').hidden = false; open(m);
   };
   const saved = sessionStorage.getItem(SKEY);   // same tab, already logged in

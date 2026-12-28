@@ -309,16 +309,14 @@ def main(save=False):
     # Reserved = withjoy tag "Reserved" on the person (any case). Side = their
     # side (bride = L internally, groom = R). Until the first export with a
     # Reserved tag arrives, the old group rule below is used.
-    # withjoy "Table Reserved – …" / "Table Open Seating – …" tags win. Once a side
-    # has any such tag, untagged people on that side get open seating there.
+    # withjoy "Table Reserved – …" / "Table Open Seating – …" tags win; untagged
+    # people get the old rule below (Sudha 12/27).
     tagged_side = {side_of(p) for p in groups.values() for x in p if open_tag(x)}
     def reserved(p, x):
         bride = side_of(p) == "L"
         if open_tag(x):
             return open_tag(x)
-        if side_of(p) in tagged_side:
-            res = False
-        elif bride:
+        if bride:
             res = group(p[0]) in BRIDE_FAMILY
         else:
             res = any(group(y) == "Groom Family" or "thakkar" in y["Last Name"].lower() for y in p)

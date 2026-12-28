@@ -312,3 +312,9 @@ html, body.guest main { scrollbar-gutter: stable; }
 .tpanes { display: block; }
 .tpane { display: none; }
 .tpane.on { display: block; }
+
+/* admin page: same colours, plus a red badge with the logged-in user (right of the names) and a gold line under the header */
+.admin .hero { border-bottom: 3px solid var(--gold); }
+.adminbadge { justify-self: end; padding: 6px 9px; border-radius: 8px; background: #C8102E; color: #fff;
+  font-family: var(--sans); font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; line-height: 1.15;
+  text-transform: uppercase; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
