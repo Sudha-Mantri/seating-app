@@ -317,4 +317,7 @@ html, body.guest main { scrollbar-gutter: stable; }
 .admin .hero { border-bottom: 3px solid var(--gold); }
 .adminbadge { justify-self: end; padding: 6px 9px; border-radius: 8px; background: #C8102E; color: #fff;
   font-family: var(--sans); font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; line-height: 1.15;
-  text-transform: uppercase; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  text-transform: uppercase; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer; }
+.admin .hero { position: relative; }
+.logout { position: absolute; right: 10px; top: calc(100% + 4px); z-index: 20; padding: 9px 16px; border: 0; border-radius: 10px;
+  background: var(--cream); color: #C8102E; font: 700 14px var(--sans); box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }

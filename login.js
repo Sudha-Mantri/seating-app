@@ -21,7 +21,14 @@
     sessionStorage.setItem(SKEY, btoa(String.fromCharCode(...new Uint8Array(master))));
     document.getElementById('gate').remove();
     const who = sessionStorage.getItem('ky_admin_user'), badge = document.querySelector('.adminbadge');   // badge = who is logged in
-    if (who && badge) badge.textContent = who;
+    if (badge) {   // red badge: who is logged in; tap it to log out
+      badge.textContent = who || 'admin';
+      badge.insertAdjacentHTML('afterend', '<button type="button" class="logout" hidden>Log out</button>');
+      const out = badge.nextElementSibling;
+      badge.onclick = ev => { ev.stopPropagation(); out.hidden = !out.hidden; };
+      document.addEventListener('click', () => { out.hidden = true; });
+      out.onclick = () => { sessionStorage.clear(); location.reload(); };   // straight back to the login
+    }
     const gi = document.getElementById('gateinfo'); if (gi) gi.remove();
     for (const f of ['staff.js', 'app.js']) await new Promise(ok => {   // then the normal admin app
       const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.onload = ok; document.body.appendChild(s);
