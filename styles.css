@@ -321,3 +321,5 @@ html, body.guest main { scrollbar-gutter: stable; }
 .admin .hero { position: relative; }
 .logout { position: absolute; right: 10px; top: calc(100% + 4px); z-index: 20; padding: 9px 16px; border: 0; border-radius: 10px;
   background: var(--cream); color: #C8102E; font: 700 14px var(--sans); box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }
+.adminbadge[hidden], .logout[hidden] { display: none; }
+#gmsg:empty { display: none; }

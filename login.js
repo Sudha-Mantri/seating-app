@@ -23,6 +23,7 @@
     const who = sessionStorage.getItem('ky_admin_user'), badge = document.querySelector('.adminbadge');   // badge = who is logged in
     if (badge) {   // red badge: who is logged in; tap it to log out
       badge.textContent = who || 'admin';
+      badge.hidden = false;   // only once logged in
       badge.insertAdjacentHTML('afterend', '<button type="button" class="logout" hidden>Log out</button>');
       const out = badge.nextElementSibling;
       badge.onclick = ev => { ev.stopPropagation(); out.hidden = !out.hidden; };
