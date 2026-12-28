@@ -6,14 +6,14 @@
 # Date:        2026-12-08
 # Version:     1.0
 # Description: Puts the guest page online (GitHub Pages, gh-pages branch).
-#              Sends ONLY the files below. Admin/planner go up LOCKED
+#              Sends ONLY the files below. Admin goes up LOCKED
 #              (admin_locked.js, login needed) - never admin_data.js,
 #              logins.json, moves.json or any Excel/CSV.
 #              Checks data.js has no readable names, then asks before sending.
 # Usage:       ./publish.sh   (run ./update.sh first)
 cd "${0:A:h}"
 FILES=(index.html app.js floor.js sha256.js styles.css data.js couple.jpg g maps program
-       admin.html planner.html staff.js login.js admin_locked.js)   # admin: names locked, login needed
+       admin.html staff.js login.js admin_locked.js)   # admin: names locked, login needed
 
 remote=$(git remote get-url origin 2>/dev/null)
 if [[ -z $remote ]]; then

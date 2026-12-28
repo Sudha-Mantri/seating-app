@@ -139,13 +139,9 @@ def main():
             (gdir / f"{h}.js").write_text(f'SEAT_LOAD("{h}",' + json.dumps([r], separators=(",", ":")) + ");\n")
     adm = {"events": events, "layout": layout, "guests": admin}
     (HERE / "admin_data.js").write_text("window.ADMIN=" + json.dumps(adm, separators=(",", ":")) + ";\n")
-    # planner view: first names only, no last names, no groups
-    plan = {"events": events, "layout": layout,
-            "guests": [{"n": a["n"].split(" ")[0], "g": "", "t": a["t"], "x": a["x"], "d": a["d"], "ph": a["ph"]} for a in admin]}
-    (HERE / "planner_data.js").write_text("window.ADMIN=" + json.dumps(plan, separators=(",", ":")) + ";\n")
     print(f"{len(moments)} moments, {sum(1 for a in admin if a['x'])} guests with a moment")
     print(f"{len(admin)} guests, {len(events)} events -> data.js + g/ ({sum(len(v) for v in people.values())} guest files, public), "
-          f"planner_data.js (first names), admin_data.js (private)")
+          f"admin_data.js (private)")
 
 
 if __name__ == "__main__":

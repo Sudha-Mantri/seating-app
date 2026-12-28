@@ -5,7 +5,7 @@
  * Company:     Magnata, Inc.
  * Date:        2026-12-08
  * Version:     1.0
- * Description: Username + password gate for admin.html and planner.html.
+ * Description: Username + password gate for admin.html.
  *              The names file (admin_locked.js) is encrypted; the right login
  *              unlocks it in the browser, then staff.js + app.js load as
  *              before. A wrong login unlocks nothing. Stays logged in until

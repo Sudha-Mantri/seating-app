@@ -5,8 +5,8 @@
  * Company:     Magnata, Inc.
  * Date:        2026-12-08
  * Version:     1.0
- * Description: Add-on for admin.html and planner.html. Loads before app.js
- *              and turns the staff data (admin_data.js / planner_data.js)
+ * Description: Add-on for admin.html. Loads before app.js
+ *              and turns the staff data (admin_data.js)
  *              into the same shape the guest page uses, so all three pages
  *              run the SAME app.js. Staff extras: tap any table on the plan
  *              to see who sits there; seat counts on the plan.

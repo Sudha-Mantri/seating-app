@@ -5,9 +5,9 @@
  * Company:     Magnata, Inc.
  * Date:        2026-12-08
  * Version:     1.0
- * Description: The seating app - shared by index.html (guests), admin.html
- *              and planner.html. Same page, same code; the staff pages just
- *              load staff.js first (all names + tap any table on the plan).
+ * Description: The seating app - shared by index.html (guests) and admin.html.
+ *              Same page, same code; the admin page just
+ *              loads staff.js first (all names + tap any table on the plan).
  */
 const D = window.SEATING, STAFF = !!window.STAFF, KEY = STAFF ? 'ky_staff_v1' : 'ky_seating_v2', $ = id => document.getElementById(id);
 const INFO = {
@@ -48,7 +48,7 @@ const rec = p => (D.people[sha256(p.k)] || [])[p.i];
 
 // Guest page: each guest is a small file g/<code>.js, downloaded only when
 // their name is typed here (staff pages already have everyone).
-// Top navigation, one copy for every page (guest, admin, planner):
+// Top navigation, one copy for every page (guest, admin):
 // Seating · Contacts · Maps · Website, all at the same level. Each page has
 // its own address (#contacts, #maps, #map-Reception), so the phone's own
 // back / forward buttons work. Tapping an event's 📍 location opens the map
@@ -108,6 +108,8 @@ $('f').insertAdjacentHTML('beforebegin', `
     <a class="pcard" href="${INFO_CARD[0]}" target="_blank" rel="noopener"><img src="${INFO_CARD[0]}" alt="${INFO_CARD[1]}" loading="lazy"></a>
     <p class="ptip">Tap the card to open it full screen, then pinch to zoom.</p>
   </section>`);
+// photo groups also shot at the Baraat (Sudha 12/28): 1 = Sandhya, 5 = sisters
+const BARAAT_PHOTO = [1, 5];
 // Admin only: Photos tab = every withjoy "Photo N" group and who is in it
 if (STAFF && window.ADMIN) {
   const grp = {};
@@ -116,7 +118,7 @@ if (STAFF && window.ADMIN) {
   document.querySelector('.topnav [data-nav="events"]').insertAdjacentHTML('afterend', `<a href="#photos" data-nav="photos">&#128248;<span>Photos</span></a>`);
   $('view-info').insertAdjacentHTML('afterend', `<section class="box ginfo photos" id="view-photos" hidden>
     <p class="ptip">${ns.length} photo groups · ${new Set(Object.values(grp).flat()).size} people (withjoy tags "Photo N")</p>
-    ${ns.map(n => `<details class="pgrp"><summary><i>${n}</i><span>Photo group: ${n}<small>${grp[n].length} ${grp[n].length === 1 ? 'person' : 'people'}</small></span></summary><ul class="people">${grp[n].sort().map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></details>`).join('') || '<p>No "Photo N" tags in withjoy yet.</p>'}
+    ${ns.map(n => `<details class="pgrp"><summary><i>${n}</i><span>Photo group: ${n}<small>${grp[n].length} ${grp[n].length === 1 ? 'person' : 'people'} · ${BARAAT_PHOTO.includes(n) ? 'Ceremony + Baraat' : 'Ceremony'}</small></span></summary><ul class="people">${grp[n].sort().map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></details>`).join('') || '<p>No "Photo N" tags in withjoy yet.</p>'}
   </section>`);
 }
 function showView() {
