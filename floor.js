@@ -285,7 +285,7 @@ function openSVG(layout, highlight, opts) {
     <text x="${x + w / 2}" y="${y + h / 2 + 13}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="${on(t) ? teal : ink}">${l2}</text></g>`;
   return `<svg viewBox="0 0 356 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
   <rect x="0" y="0" width="356" height="250" rx="14" fill="${cream}"/>
-  <rect x="118" y="6" width="120" height="56" rx="9" fill="${teal}" stroke="${opts.dark ? gold : teal}"/>
+  ${on('1') ? boxPulse(118, 6, 120, 56) : ''}<rect x="118" y="6" width="120" height="56" rx="9" fill="${teal}" stroke="${on('1') ? gold : opts.dark ? gold : teal}" stroke-width="${on('1') ? 3 : 1}"/>
   <text x="178" y="21" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="${gold}" letter-spacing="2">${word}</text>
   <text x="148" y="34" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Groom</text>
   <text x="208" y="34" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="${gold}">Bride</text>

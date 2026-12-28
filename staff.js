@@ -53,7 +53,9 @@
   window.SEATING = { events: A.events, layout: A.layout, people };
   window.STAFF = true;
   window.STAFF_MATES = (e, t) => { const m = mates(e, t); return m.length ? m : null; };
-  const tags = {}; A.guests.forEach(g => { tags[g.n] = g.g; });
+  // under each name in a table's list: only the Reception table and photo group(s)
+  const recep = A.events.indexOf('Reception'), tags = {};
+  A.guests.forEach(g => { tags[g.n] = [g.t[recep] ? 'Table ' + g.t[recep] : '', (g.ph || []).length ? '📸 Photo group: ' + g.ph.join(', ') : ''].filter(Boolean).join(' · '); });
   window.STAFF_TAGS = n => tags[n] || '';
   window.STAFF_COUNTS = e => { const c = {}; A.guests.forEach(g => { const t = g.t[e]; if (t) c[t] = (c[t] || 0) + 1; }); return c; };
   const isRowEv = e => Object.values(A.layout[A.events[e]].type || {}).some(x => String(x).toLowerCase() === 'row');

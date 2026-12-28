@@ -32,7 +32,7 @@ CEREMONY = "Wedding Ceremony"
 # groom and his guests are on the LEFT and the bride and hers on the RIGHT.
 # Table events: groom even 2-22 (left), bride odd 3-19 (right), numbered top
 # to bottom in columns; 2/4 and 3/5 are the long family tables by the couple.
-TABLE_EVENTS = ["Welcome Dinner", "Sangeet", "Reception"]
+TABLE_EVENTS = ["Reception"]   # numbered tables are for the Reception ONLY (Sudha 12/27)
 GROOM_TABLES = list(range(2, 23, 2))     # 2..22
 BRIDE_TABLES = list(range(3, 20, 2))     # 3..19
 LONG_TABLES = {2, 3, 4, 5}
@@ -45,8 +45,8 @@ BUCKETS = [  # (groups, tables)
 ]
 # Open-seating events: no table numbers. About 20 seats next to the couple are
 # reserved for each family, everyone else sits anywhere.
-OPEN_EVENTS = ["Haldi & Holi", CEREMONY, "Wedding Lunch"]
-OPEN_SEATS = {"Haldi & Holi": 40, CEREMONY: 140, "Wedding Lunch": 140}
+OPEN_EVENTS = ["Welcome Dinner", "Haldi & Holi", "Sangeet", CEREMONY, "Wedding Lunch"]
+OPEN_SEATS = {"Welcome Dinner": 200, "Haldi & Holi": 40, "Sangeet": 200, CEREMONY: 140, "Wedding Lunch": 140}
 RESERVED_SEATS = 20
 RES_GROOM, RES_BRIDE, OPEN_GROOM, OPEN_BRIDE = "RG", "RB", "OG", "OB"
 OPEN = (OPEN_GROOM, OPEN_BRIDE)   # open seating always says which side
