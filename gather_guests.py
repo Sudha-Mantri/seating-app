@@ -34,14 +34,14 @@ CEREMONY = "Wedding Ceremony"
 # to bottom in columns; 2/4 and 3/5 are the long family tables by the couple.
 TABLE_EVENTS = ["Reception"]   # numbered tables are for the Reception ONLY (Sudha 12/27)
 GROOM_TABLES = list(range(2, 23, 2))     # 2..22
-BRIDE_TABLES = list(range(3, 20, 2))     # 3..19
+BRIDE_TABLES = list(range(3, 22, 2))     # 3..21 (21 = extra table for bride-side guests with no withjoy table, Sudha 12/28)
 LONG_TABLES = {2, 3, 4, 5}
 # who sits where at the table events (front tables first)
 BUCKETS = [  # (groups, tables)
     ({"Groom Family", "Groom Extended Family", "Groom Family Friends"}, list(range(2, 19, 2))),
     ({"Groom Friends"}, [20, 22]),
-    ({"Bride Family", "Bride Extended Family", "Bride Family Friends"}, [3, 5]),
-    (None, list(range(7, 20, 2))),   # None = every other bride group (Bride Friends, Abhyasi, ...)
+    ({"Bride Family", "Bride Extended Family", "Bride Family Friends"}, [21]),   # bride side is all tagged in withjoy;
+    (None, [21]),   # anyone on the bride side without a Table tag goes to the extra table 21
 ]
 # Open-seating events: no table numbers. About 20 seats next to the couple are
 # reserved for each family, everyone else sits anywhere.
