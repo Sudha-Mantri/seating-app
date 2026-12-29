@@ -52,7 +52,7 @@ def dance_event(name, events):
     return -1
 
 
-PHOTO_SPECIAL = {51: "Sandhya", 53: "Sachi & Dia", 55: "Family", 61: "Bride & Groom Parents"}
+PHOTO_SPECIAL = {51: "Sandhya", 53: "Sachi & Dia", 55: "Bride Family", 61: "Bride and Groom Parents"}
 
 
 def main():

@@ -109,7 +109,7 @@ $('f').insertAdjacentHTML('beforebegin', `
     <p class="ptip">Tap the card to open it full screen, then pinch to zoom.</p>
   </section>`);
 // photo groups (Sudha 12/28): 1-22 = that Reception table; special groups have names
-const PHOTO_NAME = { 51: 'Sandhya', 53: 'Sachi & Dia', 55: 'Family', 61: 'Bride & Groom Parents' };
+const PHOTO_NAME = { 51: 'Sandhya', 53: 'Sachi & Dia', 55: 'Bride Family', 61: 'Bride and Groom Parents' };
 const BARAAT_PHOTO = [51, 53];   // also shot at the Baraat
 const photoName = n => PHOTO_NAME[n] ? `${n} · ${PHOTO_NAME[n]}` : `${n}`;
 // Admin only: Photos tab = every withjoy "Photo N" group and who is in it
