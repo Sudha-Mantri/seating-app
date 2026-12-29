@@ -206,6 +206,11 @@ def main(save=False):
             if y["RSVP"] != "Regretfully Decline":
                 chosen[y["ID"]] = y
 
+    # Not coming, whatever withjoy says (Sudha 12/29).
+    NOT_COMING = {"Mayra Baez", "Niharika Vaish", "SriLakshmi Uppalapati", "Venu Uppalapati"}
+    chosen = {k: x for k, x in chosen.items()
+              if f'{x["First Name"].strip()} {x["Last Name"].strip()}' not in NOT_COMING}
+
     def group(x):
         """Seating group = the last Bride.../Groom... tag. Other tags (Room, NEW,
         Dance Set 1, Speech...) are ignored, so adding them never moves anyone."""
