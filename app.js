@@ -116,7 +116,7 @@ const photoName = n => PHOTO_NAME[n] ? `${n} · ${PHOTO_NAME[n]}` : `${n}`;
 if (STAFF && window.ADMIN) {
   const grp = {};
   window.ADMIN.guests.forEach(g => (g.ph || []).forEach(n => (grp[n] = grp[n] || []).push(g.n)));
-  const ns = Object.keys(grp).map(Number).sort((a, b) => a - b);
+  const ns = Object.keys(grp).map(Number).sort((a, b) => (b > 100) - (a > 100) || a - b);   // special groups (101+) first, then tables
   document.querySelector('.topnav [data-nav="events"]').insertAdjacentHTML('afterend', `<a href="#photos" data-nav="photos">&#128248;<span>Photos</span></a>`);
   $('view-info').insertAdjacentHTML('afterend', `<section class="box ginfo photos" id="view-photos" hidden>
     <p class="ptip">${ns.length} photo groups · ${new Set(Object.values(grp).flat()).size} people (withjoy tags "Photo N")</p>

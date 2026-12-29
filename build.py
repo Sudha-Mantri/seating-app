@@ -106,11 +106,11 @@ def main():
             shown = (shown + " · " if shown else "") + dance   # admin search finds dance sets
         dances = [[dance_event(d.strip(), events), d.strip()] for d in dance.split(",") if d.strip()]
         party = str(r[party_col] or "").strip()   # exactly as withjoy has it, incl. person-invitee-… ids
-        # Photo groups (Sudha 12/28): everyone's group = their Reception table number,
+        # Photo groups (Sudha 12/28): a bride-side guest's group = their Reception table (3-19),
         # plus the special groups tagged in withjoy "Photo 101/103/105/107".
         # Old tags still read until withjoy is retagged: Photo 1 -> 101, 5 -> 103, 59 -> 107.
         recep = tables[events.index("Reception")] if "Reception" in events else ""
-        photo = {int(recep)} if recep.isdigit() and recep != str(gather_guests.COUPLE_TABLE) else set()
+        photo = {int(recep)} if recep.isdigit() and int(recep) in gather_guests.BRIDE_TABLES else set()   # bride's tables only (3-19)
         for x in tag_list:
             m = re.fullmatch(r"Photo\s*(\d+)", x, re.I)
             if m:
