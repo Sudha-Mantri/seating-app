@@ -52,7 +52,7 @@ def dance_event(name, events):
     return -1
 
 
-PHOTO_SPECIAL = {101: "Sandhya", 103: "Sachi & Dia", 105: "Family", 107: "Bride & Groom Parents"}
+PHOTO_SPECIAL = {51: "Sandhya", 53: "Sachi & Dia", 55: "Family", 61: "Bride & Groom Parents"}
 
 
 def main():
@@ -107,14 +107,14 @@ def main():
         dances = [[dance_event(d.strip(), events), d.strip()] for d in dance.split(",") if d.strip()]
         party = str(r[party_col] or "").strip()   # exactly as withjoy has it, incl. person-invitee-… ids
         # Photo groups (Sudha 12/28): a bride-side guest's group = their Reception table (3-19),
-        # plus the special groups tagged in withjoy "Photo 101/103/105/107".
-        # Old tags still read until withjoy is retagged: Photo 1 -> 101, 5 -> 103, 59 -> 107.
+        # plus the special groups tagged in withjoy "Photo 51/53/55/61".
+        # Old tags still read until withjoy is retagged: Photo 1 -> 51, 5 -> 53, 59 -> 61.
         recep = tables[events.index("Reception")] if "Reception" in events else ""
         photo = {int(recep)} if recep.isdigit() and int(recep) in gather_guests.BRIDE_TABLES else set()   # bride's tables only (3-19)
         for x in tag_list:
             m = re.fullmatch(r"Photo\s*(\d+)", x, re.I)
             if m:
-                n = {1: 101, 5: 103, 59: 107}.get(int(m.group(1)), int(m.group(1)))
+                n = {1: 51, 5: 53, 59: 61}.get(int(m.group(1)), int(m.group(1)))
                 if n in PHOTO_SPECIAL:
                     photo.add(n)
         photo = sorted(photo)

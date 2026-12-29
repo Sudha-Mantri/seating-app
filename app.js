@@ -109,14 +109,14 @@ $('f').insertAdjacentHTML('beforebegin', `
     <p class="ptip">Tap the card to open it full screen, then pinch to zoom.</p>
   </section>`);
 // photo groups (Sudha 12/28): 1-22 = that Reception table; special groups have names
-const PHOTO_NAME = { 101: 'Sandhya', 103: 'Sachi & Dia', 105: 'Family', 107: 'Bride & Groom Parents' };
-const BARAAT_PHOTO = [101, 103];   // also shot at the Baraat
+const PHOTO_NAME = { 51: 'Sandhya', 53: 'Sachi & Dia', 55: 'Family', 61: 'Bride & Groom Parents' };
+const BARAAT_PHOTO = [51, 53];   // also shot at the Baraat
 const photoName = n => PHOTO_NAME[n] ? `${n} · ${PHOTO_NAME[n]}` : `${n}`;
 // Admin only: Photos tab = every withjoy "Photo N" group and who is in it
 if (STAFF && window.ADMIN) {
   const grp = {};
   window.ADMIN.guests.forEach(g => (g.ph || []).forEach(n => (grp[n] = grp[n] || []).push(g.n)));
-  const ns = Object.keys(grp).map(Number).sort((a, b) => (b > 100) - (a > 100) || a - b);   // special groups (101+) first, then tables
+  const ns = Object.keys(grp).map(Number).sort((a, b) => (b > 50) - (a > 50) || a - b);   // special groups (51+) first, then tables
   document.querySelector('.topnav [data-nav="events"]').insertAdjacentHTML('afterend', `<a href="#photos" data-nav="photos">&#128248;<span>Photos</span></a>`);
   $('view-info').insertAdjacentHTML('afterend', `<section class="box ginfo photos" id="view-photos" hidden>
     <p class="ptip">${ns.length} photo groups · ${new Set(Object.values(grp).flat()).size} people (withjoy tags "Photo N")</p>
