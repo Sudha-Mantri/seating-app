@@ -52,6 +52,9 @@ def dance_event(name, events):
     return -1
 
 
+PHOTO_SPECIAL = {101: "Sandhya", 103: "Sachi & Dia", 105: "Family", 107: "Bride & Groom Parents"}
+
+
 def main():
     wb = gather_guests.main()      # newest withjoy export + moves.json -> seating, in memory
     rows = list(wb["Seating"].iter_rows(values_only=True))
@@ -103,8 +106,18 @@ def main():
             shown = (shown + " · " if shown else "") + dance   # admin search finds dance sets
         dances = [[dance_event(d.strip(), events), d.strip()] for d in dance.split(",") if d.strip()]
         party = str(r[party_col] or "").strip()   # exactly as withjoy has it, incl. person-invitee-… ids
-        # withjoy "Photo N" tags = the photo group(s) this guest is in (ceremony)
-        photo = sorted({int(m.group(1)) for x in tag_list for m in [re.fullmatch(r"Photo\s*(\d+)", x, re.I)] if m})
+        # Photo groups (Sudha 12/28): everyone's group = their Reception table number,
+        # plus the special groups tagged in withjoy "Photo 101/103/105/107".
+        # Old tags still read until withjoy is retagged: Photo 1 -> 101, 5 -> 103, 59 -> 107.
+        recep = tables[events.index("Reception")] if "Reception" in events else ""
+        photo = {int(recep)} if recep.isdigit() and recep != str(gather_guests.COUPLE_TABLE) else set()
+        for x in tag_list:
+            m = re.fullmatch(r"Photo\s*(\d+)", x, re.I)
+            if m:
+                n = {1: 101, 5: 103, 59: 107}.get(int(m.group(1)), int(m.group(1)))
+                if n in PHOTO_SPECIAL:
+                    photo.add(n)
+        photo = sorted(photo)
         admin.append({"n": name, "g": shown, "p": party, "t": tables, "x": mine, "d": dances, "ph": photo})
         keys.append(norm(first, last))
 

@@ -108,8 +108,10 @@ $('f').insertAdjacentHTML('beforebegin', `
     <a class="pcard" href="${INFO_CARD[0]}" target="_blank" rel="noopener"><img src="${INFO_CARD[0]}" alt="${INFO_CARD[1]}" loading="lazy"></a>
     <p class="ptip">Tap the card to open it full screen, then pinch to zoom.</p>
   </section>`);
-// photo groups also shot at the Baraat (Sudha 12/28): 1 = Sandhya, 5 = sisters
-const BARAAT_PHOTO = [1, 5];
+// photo groups (Sudha 12/28): 1-22 = that Reception table; special groups have names
+const PHOTO_NAME = { 101: 'Sandhya', 103: 'Sachi & Dia', 105: 'Family', 107: 'Bride & Groom Parents' };
+const BARAAT_PHOTO = [101, 103];   // also shot at the Baraat
+const photoName = n => PHOTO_NAME[n] ? `${n} · ${PHOTO_NAME[n]}` : `${n}`;
 // Admin only: Photos tab = every withjoy "Photo N" group and who is in it
 if (STAFF && window.ADMIN) {
   const grp = {};
@@ -118,7 +120,7 @@ if (STAFF && window.ADMIN) {
   document.querySelector('.topnav [data-nav="events"]').insertAdjacentHTML('afterend', `<a href="#photos" data-nav="photos">&#128248;<span>Photos</span></a>`);
   $('view-info').insertAdjacentHTML('afterend', `<section class="box ginfo photos" id="view-photos" hidden>
     <p class="ptip">${ns.length} photo groups · ${new Set(Object.values(grp).flat()).size} people (withjoy tags "Photo N")</p>
-    ${ns.map(n => `<details class="pgrp"><summary><i>${n}</i><span>Photo group: ${n}<small>${grp[n].length} ${grp[n].length === 1 ? 'person' : 'people'} · ${BARAAT_PHOTO.includes(n) ? 'Ceremony + Baraat' : 'Ceremony'}</small></span></summary><ul class="people">${grp[n].sort().map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></details>`).join('') || '<p>No "Photo N" tags in withjoy yet.</p>'}
+    ${ns.map(n => `<details class="pgrp"><summary><i>${n}</i><span>Photo group: ${photoName(n)}<small>${grp[n].length} ${grp[n].length === 1 ? 'person' : 'people'} · ${BARAAT_PHOTO.includes(n) ? 'Ceremony + Baraat' : 'Ceremony'}</small></span></summary><ul class="people">${grp[n].sort().map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul></details>`).join('') || '<p>No "Photo N" tags in withjoy yet.</p>'}
   </section>`);
 }
 function showView() {
